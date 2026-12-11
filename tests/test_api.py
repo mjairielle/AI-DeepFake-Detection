@@ -134,3 +134,18 @@ def test_post_config_reset(client):
     assert data['config']['scoring']['authentic_max_score'] == 0.30
 
 
+def test_ui_theme_and_sections(client):
+    index_res = client.get('/')
+    assert index_res.status_code == 200
+    html = index_res.get_data(as_text=True)
+    for marker in ('theme-light-btn', 'theme-dark-btn', 'deepscan-theme', 'page-upload', 'page-results', 'page-tuning', 'page-system'):
+        assert marker in html
+
+    css_res = client.get('/static/styles.css')
+    assert css_res.status_code == 200
+    css = css_res.get_data(as_text=True)
+    for marker in ('[data-theme="light"]', '[data-theme="dark"]', 'prefers-reduced-motion'):
+        assert marker in css
+
+
+
