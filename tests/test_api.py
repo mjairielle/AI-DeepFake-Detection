@@ -138,7 +138,7 @@ def test_ui_theme_and_sections(client):
     index_res = client.get('/')
     assert index_res.status_code == 200
     html = index_res.get_data(as_text=True)
-    for marker in ('theme-light-btn', 'theme-dark-btn', 'deepscan-theme', 'page-upload', 'page-results', 'page-tuning', 'page-system'):
+    for marker in ('theme-light-btn', 'theme-dark-btn', 'deepscan-theme', 'page-upload', 'page-results', 'results-empty-state', 'feedback-empty-notice', 'page-tuning', 'page-system'):
         assert marker in html
 
     css_res = client.get('/static/styles.css')
