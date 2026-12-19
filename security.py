@@ -50,32 +50,26 @@ HMAC_KEY = _get_hmac_key()
 #  1. FILE SANITIZER — Validates uploads before any processing
 # ---------------------------------------------------------------------------
 
-MAGIC_BYTES = security_core.MAGIC_BYTES
-RIFF_SUBTYPES = security_core.RIFF_SUBTYPES
-ISO_BMFF_EXTS = security_core.ISO_BMFF_EXTS
-INTERMEDIATE_SAFE_TOKENS = security_core.INTERMEDIATE_SAFE_TOKENS
-DANGEROUS_FILENAME_PATTERNS = security_core.DANGEROUS_FILENAME_PATTERNS
-BLOCKED_EXTENSIONS = security_core.BLOCKED_EXTENSIONS
-
-
 class FileSanitizer:
     """Validates uploaded files for safety before processing."""
 
     def __init__(self, max_size_mb: int = 500):
         self.max_size_bytes = max_size_mb * 1024 * 1024
 
-    def validate(self, file_path: str, original_filename: str) -> Tuple[bool, str]:
+    def validate(self, file_path: str, original_filename: str, check_filename: bool = True) -> Tuple[bool, str]:
         """
         Run all file safety checks sequentially (short-circuiting on first failure).
         Returns (is_safe, error_message).
         """
-        steps = [
-            lambda: security_core.check_filename_and_extension(original_filename),
+        steps = []
+        if check_filename:
+            steps.append(lambda: security_core.check_filename_and_extension(original_filename))
+        steps.extend([
             lambda: self._check_exists(file_path),
             lambda: self._check_size(file_path),
             lambda: self._check_magic_bytes(file_path, original_filename),
             lambda: self._check_zip_bomb(file_path),
-        ]
+        ])
         for check_fn in steps:
             is_safe, msg = check_fn()
             if not is_safe:
@@ -87,12 +81,6 @@ class FileSanitizer:
         if not os.path.isfile(file_path):
             return False, "File not found"
         return True, "ok"
-
-    def _check_filename(self, filename: str) -> Tuple[bool, str]:
-        return security_core.check_filename_and_extension(filename)
-
-    def _check_extension(self, filename: str) -> Tuple[bool, str]:
-        return security_core.check_filename_and_extension(filename)
 
     def _check_size(self, file_path: str) -> Tuple[bool, str]:
         """Enforce maximum file size."""
@@ -108,12 +96,6 @@ class FileSanitizer:
         with open(file_path, "rb") as f:
             header = f.read(32)
         return security_core.check_header_safety(header, filename)
-
-    def _check_not_executable(self, file_path: str) -> Tuple[bool, str]:
-        """Detect PE/ELF executables regardless of extension."""
-        with open(file_path, "rb") as f:
-            header = f.read(4)
-        return security_core.check_header_safety(header, "file.bin")
 
     def _check_zip_bomb(self, file_path: str) -> Tuple[bool, str]:
         """Detect potential zip bombs / decompression bombs."""
@@ -139,26 +121,12 @@ class FileSanitizer:
 #  2. INPUT VALIDATOR — Sanitizes JSON/string inputs
 # ---------------------------------------------------------------------------
 
-INJECTION_PATTERNS = security_core.INJECTION_PATTERNS
-FIELD_MAX_LENGTHS = security_core.FIELD_MAX_LENGTHS
-ALLOWED_VALUES = security_core.ALLOWED_VALUES
-
-
 class InputValidator:
     """Validates and sanitizes all user-provided input."""
 
     @staticmethod
-    def sanitize_string(value: str, field_name: str = "",
-                        max_length: int = 500) -> Tuple[bool, str, str]:
-        return security_core._sanitize_string(value, field_name, max_length)
-
-    @staticmethod
     def validate_module_scores(scores: dict) -> Tuple[bool, dict, str]:
         return security_core._validate_module_scores(scores)
-
-    @staticmethod
-    def validate_flags(flags: list) -> Tuple[bool, list, str]:
-        return security_core._validate_flags(flags)
 
     @staticmethod
     def validate_feedback_payload(data: dict) -> Tuple[bool, dict, str]:
@@ -243,16 +211,6 @@ class DataIntegrity:
     def compute_hmac(data: bytes) -> str:
         """Compute HMAC-SHA256 of data."""
         return hmac.new(HMAC_KEY, data, hashlib.sha256).hexdigest()
-
-    @staticmethod
-    def sign_file(file_path: str):
-        """Write an HMAC signature file alongside the data file."""
-        with open(file_path, "rb") as f:
-            content = f.read()
-        sig = DataIntegrity.compute_hmac(content)
-        sig_path = file_path + ".sig"
-        with open(sig_path, "w") as f:
-            f.write(sig)
 
     @staticmethod
     def verify_file(file_path: str) -> bool:

@@ -76,9 +76,25 @@ class MetadataAnalyzer:
 
     def _double_compression(self, path):
         try:
+            file_size = os.path.getsize(path)
+            max_full_bytes = 8 * 1024 * 1024
+            if file_size <= max_full_bytes:
+                with open(path, "rb") as f:
+                    data = f.read()
+                return metadata_core.analyze_jpeg_structure(data, self.p.quantization_table_analysis)
+
+            head_bytes = 2 * 1024 * 1024
+            tail_bytes = 1 << 20
             with open(path, "rb") as f:
-                data = f.read()
-            return metadata_core.analyze_jpeg_structure(data, self.p.quantization_table_analysis)
+                head = f.read(head_bytes)
+                score, flags = metadata_core.analyze_jpeg_structure(head, self.p.quantization_table_analysis)
+                if "multiple_jpeg_headers" not in flags:
+                    f.seek(max(0, file_size - tail_bytes))
+                    tail = f.read(tail_bytes)
+                    eoi_idx = tail.find(b"\xff\xd9")
+                    if eoi_idx != -1 and b"\xff\xd8" in tail[eoi_idx + 2:]:
+                        return 0.6, ["multiple_jpeg_headers"]
+            return score, flags
         except Exception:
             return 0.0, ["jpeg_analysis_error"]
 

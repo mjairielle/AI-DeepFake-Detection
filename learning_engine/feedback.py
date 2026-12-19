@@ -79,6 +79,13 @@ class FeedbackStore:
             ))
         return result
 
+    def has_file_hash(self, file_hash: str, db=None) -> bool:
+        from learning_engine.db import FeedbackDB
+        if db is not None:
+            return db.query(FeedbackDB.id).filter_by(file_hash=file_hash).first() is not None
+        with self.Session() as session:
+            return session.query(FeedbackDB.id).filter_by(file_hash=file_hash).first() is not None
+
     @property
     def count(self) -> int:
         from learning_engine.db import FeedbackDB

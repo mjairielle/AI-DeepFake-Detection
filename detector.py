@@ -20,6 +20,8 @@ from media_utils import detect_media_type, extract_frames, extract_audio_from_vi
 
 logger = logging.getLogger("deepfake_engine.detector")
 
+MAX_IMAGE_ANALYSIS_DIM = 1600
+
 class DeepfakeDetector:
     """
     Main orchestrator. Accepts a file path, routes to the correct
@@ -63,6 +65,15 @@ class DeepfakeDetector:
         if bgr is None:
             return self._error_result(MediaType.IMAGE, fhash, t0,
                                       "image_load_failed")
+
+        h, w = bgr.shape[:2]
+        if max(h, w) > MAX_IMAGE_ANALYSIS_DIM:
+            scale = MAX_IMAGE_ANALYSIS_DIM / max(h, w)
+            bgr = cv2.resize(
+                bgr,
+                (max(1, int(w * scale)), max(1, int(h * scale))),
+                interpolation=cv2.INTER_AREA,
+            )
 
         module_scores: Dict[str, float] = {}
         all_flags = []

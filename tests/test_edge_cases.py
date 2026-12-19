@@ -505,3 +505,174 @@ def test_api_batch_returns_total_time_and_enforces_limit(client):
         environ_base={"REMOTE_ADDR": "10.8.1.2"},
     )
     assert r_many.status_code == 400
+
+
+def test_learning_engine_concurrent_feedback_preserves_all(tmp_path, monkeypatch):
+    import threading
+    from sqlalchemy import event
+
+    db_path = tmp_path / "concurrent.db"
+    eng = create_engine(f"sqlite:///{db_path}")
+
+    @event.listens_for(eng, "connect")
+    def _pragmas(conn, _):
+        cur = conn.cursor()
+        cur.execute("PRAGMA journal_mode=WAL")
+        cur.execute("PRAGMA busy_timeout=5000")
+        cur.close()
+
+    le_db.Base.metadata.create_all(bind=eng)
+    TestSession = sessionmaker(autocommit=False, autoflush=False, bind=eng)
+    monkeypatch.setattr(le_db, "SessionLocal", TestSession)
+    monkeypatch.setattr(le_clf, "DATA_DIR", str(tmp_path))
+
+    le = LearningEngine()
+    errors = []
+
+    def worker(i):
+        try:
+            res = le.submit_feedback(
+                record_id=f"rec_{i}",
+                file_hash=f"hash_{i}",
+                media_type="image",
+                original_verdict="suspicious",
+                corrected_verdict="deepfake",
+                module_scores={"facial_analysis": 0.5 + i * 0.01},
+                flags=[],
+            )
+            assert res["status"] == "feedback_recorded"
+        except Exception as e:
+            errors.append(e)
+
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(12)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert not errors
+    assert le.feedback_store.count == 12
+    assert le.thresholds.summary["facial_analysis"]["deepfake_samples"] == 12
+
+
+def test_api_feedback_duplicate_returns_409_and_retrain_auth(client, isolated_db, monkeypatch):
+    monkeypatch.setattr(api_mod.detector, "learner", LearningEngine())
+    payload = {
+        "file_hash": "dup_hash_123",
+        "media_type": "image",
+        "original_verdict": "suspicious",
+        "corrected_verdict": "deepfake",
+        "module_scores": {"facial_analysis": 0.8},
+        "flags": [],
+        "manipulation_type": "unknown",
+    }
+    r1 = client.post("/api/feedback", json=payload, environ_base={"REMOTE_ADDR": "10.8.2.1"})
+    assert r1.status_code == 200
+    assert r1.get_json()["status"] == "feedback_recorded"
+
+    r2 = client.post("/api/feedback", json=payload, environ_base={"REMOTE_ADDR": "10.8.2.2"})
+    assert r2.status_code == 409
+    assert r2.get_json()["status"] == "duplicate_feedback"
+    assert api_mod.detector.learner.feedback_store.count == 1
+
+    monkeypatch.setenv("ADMIN_API_KEY", "secret-key")
+    r_unauth = client.post("/api/learning/retrain", environ_base={"REMOTE_ADDR": "10.8.2.3"})
+    assert r_unauth.status_code == 403
+    r_auth = client.post(
+        "/api/learning/retrain",
+        headers={"X-Admin-Key": "secret-key"},
+        environ_base={"REMOTE_ADDR": "10.8.2.4"},
+    )
+    assert r_auth.status_code == 200
+
+
+def test_detector_downscales_large_image(tmp_path, monkeypatch):
+    img_path = tmp_path / "big.jpg"
+    arr = np.full((2400, 3200, 3), 128, dtype=np.uint8)
+    cv2.imwrite(str(img_path), arr)
+
+    det = DeepfakeDetector()
+    seen_shapes = []
+
+    def fake_facial(bgr):
+        seen_shapes.append(bgr.shape[:2])
+        return 0.0, ["no_face_detected"]
+
+    monkeypatch.setattr(det.facial, "analyze_image", fake_facial)
+    res = det.analyze(str(img_path))
+    assert res.media_type == "image"
+    assert seen_shapes and max(seen_shapes[0]) == 1600
+
+
+def test_metadata_oversized_jpeg_tail_check(tmp_path):
+    jpg_path = tmp_path / "padded.jpg"
+    # Valid JPEG header + 8.5 MB padding + EOI + trailing SOI marker
+    blob = b"\xff\xd8\xff\xda\x00\x02sc" + (b"\x00" * (8 * 1024 * 1024 + 512 * 1024)) + b"\xff\xd9\x00\xff\xd8"
+    jpg_path.write_bytes(blob)
+    analyzer = MetadataAnalyzer(MetadataForensicsParams())
+    score, flags = analyzer._double_compression(str(jpg_path))
+    assert score == 0.6
+    assert "multiple_jpeg_headers" in flags
+
+
+def test_facial_analyze_frames_ignores_non_face_frames(monkeypatch):
+    fa = FacialAnalyzer(FacialAnalysisParams())
+    frames = [np.zeros((10, 10, 3), dtype=np.uint8) for _ in range(4)]
+    outputs = iter([
+        (0.0, ["no_face_detected"]),
+        (0.8, ["blending_boundary_detected"]),
+        (0.0, ["no_face_detected"]),
+        (0.6, ["blending_boundary_detected", "ela_manipulation_detected"]),
+    ])
+    monkeypatch.setattr(fa, "analyze_image", lambda _f: next(outputs))
+    score, flags = fa.analyze_frames(frames)
+    assert math.isclose(score, 0.7, abs_tol=1e-6)
+    assert flags == ["blending_boundary_detected", "ela_manipulation_detected"]
+
+    monkeypatch.setattr(fa, "analyze_image", lambda _f: (0.0, ["no_face_detected"]))
+    score_none, flags_none = fa.analyze_frames(frames)
+    assert score_none == 0.0
+    assert flags_none == ["no_face_detected"]
+
+
+def test_api_config_bounds_and_auth_metadata(client, monkeypatch):
+    monkeypatch.setenv("ADMIN_API_KEY", "k123")
+    r_get = client.get("/api/config", environ_base={"REMOTE_ADDR": "10.8.3.1"})
+    assert r_get.status_code == 200
+    body = r_get.get_json()
+    assert body["admin_key_required"] is True
+    assert body["write_enabled"] is False
+
+    monkeypatch.delenv("ADMIN_API_KEY", raising=False)
+    r_inv = client.post(
+        "/api/config",
+        json={"scoring": {"authentic_max_score": 0.9, "suspicious_max_score": 0.2}},
+        environ_base={"REMOTE_ADDR": "10.8.3.2"},
+    )
+    assert r_inv.status_code == 400
+
+    r_big = client.post(
+        "/api/config",
+        json={"max_file_size_mb": 999999},
+        environ_base={"REMOTE_ADDR": "10.8.3.3"},
+    )
+    assert r_big.status_code == 400
+
+    r_fps = client.post(
+        "/api/config",
+        json={"temporal": {"analysis_fps": 120}},
+        environ_base={"REMOTE_ADDR": "10.8.3.4"},
+    )
+    assert r_fps.status_code == 400
+
+
+def test_pattern_memory_cache_invalidates_on_add(isolated_db):
+    pm = PatternMemory()
+    assert pm.patterns == []
+    pm.add_pattern({"facial_analysis": 0.9, "gan_artifacts": 0.8}, "face_swap", ["f1"])
+    cached = pm.patterns
+    assert len(cached) == 1
+    assert cached[0]["manipulation_type"] == "face_swap"
+    # Mutating returned list must not corrupt internal cache
+    cached.clear()
+    assert len(pm.patterns) == 1

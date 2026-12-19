@@ -2112,6 +2112,38 @@ body {
 /* ═══════════════════════════════════════════════
    RESPONSIVE BREAKPOINTS
    ═══════════════════════════════════════════════ */
+@media (max-width: 420px) {
+  .container {
+    padding-left: var(--s-3);
+    padding-right: var(--s-3);
+  }
+
+  .header-inner {
+    gap: var(--s-2);
+  }
+
+  .brand-btn {
+    gap: var(--s-2);
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+  }
+
+  .brand-wordmark {
+    font-size: var(--text-sm);
+  }
+
+  .header-actions {
+    gap: var(--s-2);
+  }
+
+  .header-actions .segmented-btn {
+    padding: 6px var(--s-2);
+  }
+}
+
 @media (max-width: 639px) {
   .action-bar .btn-primary,
   .action-bar .btn-secondary,

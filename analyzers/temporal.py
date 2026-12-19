@@ -42,7 +42,7 @@ class TemporalAnalyzer:
 
         # Frame duplication
         if self.p.frame_duplication_check:
-            dup_ratio = self._duplicate_frames(frames)
+            dup_ratio = self._duplicate_frames(grays)
             if dup_ratio > 0.15:
                 flags.append("duplicate_frames_detected")
             scores.append(dup_ratio)

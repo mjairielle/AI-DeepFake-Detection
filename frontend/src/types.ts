@@ -84,6 +84,8 @@ export type DetectorConfig = Record<string, ConfigGroup | number>;
 export interface ConfigResponse {
   status?: string;
   config: DetectorConfig;
+  write_enabled?: boolean;
+  admin_key_required?: boolean;
   error?: string;
 }
 

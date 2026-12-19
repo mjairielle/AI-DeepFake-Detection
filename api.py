@@ -19,11 +19,21 @@ from security import (
     file_sanitizer, input_validator, rate_limiter,
     feedback_guard, apply_security_headers
 )
+import security_core
 
 logger = logging.getLogger("deepfake_engine.api")
 
 UPLOAD_DIR = os.path.join(os.path.dirname(__file__), "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
+for _entry in os.listdir(UPLOAD_DIR):
+    if _entry == ".gitkeep":
+        continue
+    _orphan = os.path.join(UPLOAD_DIR, _entry)
+    if os.path.isfile(_orphan):
+        try:
+            os.remove(_orphan)
+        except OSError:
+            pass
 
 app = Flask(__name__, static_folder="static", static_url_path="/static")
 if os.environ.get("TRUST_PROXY", "").lower() in {"1", "true", "yes"}:
@@ -86,12 +96,12 @@ def health():
 MAX_BATCH_FILES = 20
 
 _POSITIVE_INT_PARAMS = {
-    "analysis_fps": 1,
-    "min_frames_required": 2,
-    "blending_edge_width_px": 1,
-    "sample_rate_hz": 1000,
-    "n_mfcc": 1,
-    "max_file_size_mb": 1,
+    "analysis_fps": (1, 60),
+    "min_frames_required": (2, 300),
+    "blending_edge_width_px": (1, 100),
+    "sample_rate_hz": (1000, 96000),
+    "n_mfcc": (1, 128),
+    "max_file_size_mb": (1, 2000),
 }
 
 _ALLOWED_GLOBAL_CONFIG_KEYS = {
@@ -118,9 +128,11 @@ def _coerce_scalar(name: str, current_val, raw_val, key: str = ""):
         if math.isnan(fval) or math.isinf(fval):
             raise ValueError(f"'{name}' must be finite")
         val = int(fval)
-        min_val = _POSITIVE_INT_PARAMS.get(key or name)
-        if min_val is not None and val < min_val:
-            raise ValueError(f"'{name}' must be >= {min_val}")
+        bounds = _POSITIVE_INT_PARAMS.get(key or name)
+        if bounds is not None:
+            min_val, max_val = bounds
+            if val < min_val or val > max_val:
+                raise ValueError(f"'{name}' must be between {min_val} and {max_val}")
         return val
     if isinstance(current_val, float):
         if isinstance(raw_val, bool):
@@ -209,11 +221,21 @@ def manage_config():
                             val = _coerce_scalar(f"{group}.{key}", current_val, val, key=key)
                         setattr(group_obj, key, val)
 
+            sc = candidate.scoring
+            if not (0.0 <= sc.authentic_max_score <= sc.suspicious_max_score <= 1.0):
+                raise ValueError("Scoring thresholds must satisfy 0 <= authentic_max_score <= suspicious_max_score <= 1")
+            if not (0.0 <= sc.min_confidence_for_verdict <= 1.0):
+                raise ValueError("min_confidence_for_verdict must be between 0 and 1")
+
             _apply_detector_config(candidate)
             return jsonify({"status": "success", "config": asdict(candidate)})
         except Exception as e:
             return jsonify({"error": str(e)}), 400
-    return jsonify({"config": asdict(detector.config)})
+    return jsonify({
+        "config": asdict(detector.config),
+        "write_enabled": _is_config_write_allowed(),
+        "admin_key_required": bool(os.environ.get("ADMIN_API_KEY", "").strip()),
+    })
 
 
 _ALL_EXTS = IMAGE_EXTS | VIDEO_EXTS | AUDIO_EXTS
@@ -232,15 +254,14 @@ def _process_upload(uploaded, include_supported: bool = False):
             err["supported"] = sorted(_ALL_EXTS)
         return err, 400
 
-    for check in (file_sanitizer._check_filename, file_sanitizer._check_extension):
-        ok, msg = check(filename)
-        if not ok:
-            return {"error": msg}, 400
+    ok, msg = security_core.check_filename_and_extension(filename)
+    if not ok:
+        return {"error": msg}, 400
 
     save_path = os.path.join(UPLOAD_DIR, f"{uuid.uuid4().hex}{ext}")
     try:
         uploaded.save(save_path)
-        is_safe, msg = file_sanitizer.validate(save_path, filename)
+        is_safe, msg = file_sanitizer.validate(save_path, filename, check_filename=False)
         if not is_safe:
             return {"error": msg}, 400
 
@@ -316,6 +337,8 @@ def submit_feedback():
         flags=sanitized.get("flags", []),
         metadata={"manipulation_type": sanitized.get("manipulation_type", "unknown")},
     )
+    if result.get("status") == "duplicate_feedback":
+        return jsonify(result), 409
     return jsonify(result)
 
 @app.route("/api/learning/status", methods=["GET"])
@@ -324,5 +347,7 @@ def learning_status():
 
 @app.route("/api/learning/retrain", methods=["POST"])
 def force_retrain():
+    if not _is_config_write_allowed():
+        return jsonify({"error": "Retraining is disabled."}), 403
     result = detector.learner.force_retrain()
     return jsonify(result)

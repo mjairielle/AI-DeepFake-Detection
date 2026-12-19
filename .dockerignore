@@ -29,4 +29,12 @@ frontend/node_modules
 static/dist
 rust/*/target
 rust/*/python/*/*.so
+rust/*/*.jsonl
+rust/*/.rust-anything
+test-results
+playwright-report
+blob-report
+frontend/test-results
+frontend/playwright-report
+frontend/blob-report
 graphify-out

@@ -34,6 +34,7 @@ class FacialAnalyzer:
         if len(faces) == 0:
             return 0.0, ["no_face_detected"]
 
+        ctx = {"gray": gray}
         for (x, y, w, h) in faces:
             roi = bgr[y:y+h, x:x+w]
             
@@ -62,7 +63,7 @@ class FacialAnalyzer:
             if skin_ratio < 0.05:
                 continue
 
-            s, f = self._analyze_face_roi(roi, bgr, x, y, w, h)
+            s, f = self._analyze_face_roi(roi, bgr, x, y, w, h, ctx=ctx)
             scores.append(s)
             flags.extend(f)
 
@@ -75,14 +76,17 @@ class FacialAnalyzer:
         if not frames:
             return 0.0, ["no_frames"]
         per_frame = [self.analyze_image(f) for f in frames]
-        avg = float(np.mean([s for s, _ in per_frame]))
+        face_results = [(s, f) for s, f in per_frame if "no_face_detected" not in f]
+        if not face_results:
+            return 0.0, ["no_face_detected"]
+        avg = float(np.mean([s for s, _ in face_results]))
         all_flags = []
-        for _, f in per_frame:
+        for _, f in face_results:
             all_flags.extend(f)
-        return avg, list(set(all_flags))
+        return avg, list(dict.fromkeys(all_flags))
 
     # ---- internals ----
-    def _analyze_face_roi(self, roi, full, x, y, w, h):
+    def _analyze_face_roi(self, roi, full, x, y, w, h, ctx=None):
         flags = []
         scores = []
 
@@ -99,13 +103,13 @@ class FacialAnalyzer:
         scores.append(smooth_score)
 
         # Blending boundary check
-        blend_score = self._check_blending(full, x, y, w, h)
+        blend_score = self._check_blending(full, x, y, w, h, ctx=ctx)
         if blend_score > self.p.blending_gradient_threshold:
             flags.append("blending_boundary_detected")
         scores.append(blend_score)
 
         # Color mismatch face vs background
-        cm = self._color_mismatch(roi, full, x, y, w, h)
+        cm = self._color_mismatch(roi, full, x, y, w, h, ctx=ctx)
         effective_cm_tol = self.p.color_mismatch_tolerance
         if cm > effective_cm_tol:
             flags.append("face_bg_color_mismatch")
@@ -115,7 +119,7 @@ class FacialAnalyzer:
         scores.append(cm_norm)
 
         # Noise ratio face vs background
-        nr = self._noise_ratio(roi, full, x, y, w, h)
+        nr = self._noise_ratio(roi, full, x, y, w, h, ctx=ctx)
         if nr > self.p.face_bg_noise_ratio_threshold:
             flags.append("face_bg_noise_mismatch")
             nr_norm = min(0.70 + (nr - self.p.face_bg_noise_ratio_threshold) * 1.0, 1.0)
@@ -163,16 +167,26 @@ class FacialAnalyzer:
             return float(0.75 * max_score + 0.25 * mean_score), flags
         return mean_score, flags
 
-    def _check_blending(self, img, x, y, w, h):
+    def _check_blending(self, img, x, y, w, h, ctx=None):
         ew = max(1, int(self.p.blending_edge_width_px))
         mask = np.zeros(img.shape[:2], dtype=np.uint8)
         cv2.rectangle(mask, (x, y), (x+w, y+h), 255, ew)
-        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-        edges = cv2.Sobel(gray, cv2.CV_64F, 1, 1)
+        if ctx is not None:
+            edges = ctx.get("edges")
+            if edges is None:
+                gray = ctx.get("gray")
+                if gray is None:
+                    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+                    ctx["gray"] = gray
+                edges = cv2.Sobel(gray, cv2.CV_64F, 1, 1)
+                ctx["edges"] = edges
+        else:
+            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+            edges = cv2.Sobel(gray, cv2.CV_64F, 1, 1)
         border_pixels = edges[mask == 255]
         return float(np.mean(np.abs(border_pixels)) / 255.0) if len(border_pixels) else 0.0
 
-    def _color_mismatch(self, roi, full, x, y, w, h):
+    def _color_mismatch(self, roi, full, x, y, w, h, ctx=None):
         H, W = full.shape[:2]
         # In tight crops where face dominates image (> 40% area), background comparison is invalid
         if (w * h) / float(H * W) > 0.40:
@@ -183,7 +197,13 @@ class FacialAnalyzer:
         if not bg_mask.any():
             return 0.0
 
-        full_gray = cv2.cvtColor(full, cv2.COLOR_BGR2GRAY)
+        if ctx is not None:
+            full_gray = ctx.get("gray")
+            if full_gray is None:
+                full_gray = cv2.cvtColor(full, cv2.COLOR_BGR2GRAY)
+                ctx["gray"] = full_gray
+        else:
+            full_gray = cv2.cvtColor(full, cv2.COLOR_BGR2GRAY)
         bg_pixels = full_gray[bg_mask]
         high_lum_ratio = np.count_nonzero(bg_pixels > 225) / float(len(bg_pixels))
         is_studio = (high_lum_ratio > 0.35) or (float(np.std(bg_pixels)) < 25.0)
@@ -215,18 +235,34 @@ class FacialAnalyzer:
             return 0.0
 
         face_lab = cv2.cvtColor(roi, cv2.COLOR_BGR2Lab).astype(float)
-        full_lab = cv2.cvtColor(full, cv2.COLOR_BGR2Lab).astype(float)
+        if ctx is not None:
+            full_lab = ctx.get("full_lab")
+            if full_lab is None:
+                full_lab = cv2.cvtColor(full, cv2.COLOR_BGR2Lab).astype(float)
+                ctx["full_lab"] = full_lab
+        else:
+            full_lab = cv2.cvtColor(full, cv2.COLOR_BGR2Lab).astype(float)
         face_mean = face_lab.mean(axis=(0, 1))
         bg_mean = full_lab[bg_mask].mean(axis=0)
         return float(np.linalg.norm(face_mean - bg_mean))
 
-    def _noise_ratio(self, roi, full, x, y, w, h):
+    def _noise_ratio(self, roi, full, x, y, w, h, ctx=None):
         H, W = full.shape[:2]
         face_gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY).astype(float)
         face_noise = cv2.Laplacian(face_gray, cv2.CV_64F).var()
 
-        full_gray = cv2.cvtColor(full, cv2.COLOR_BGR2GRAY).astype(float)
-        full_lap = cv2.Laplacian(full_gray, cv2.CV_64F)
+        if ctx is not None:
+            full_lap = ctx.get("full_lap")
+            if full_lap is None:
+                full_gray = ctx.get("gray")
+                if full_gray is None:
+                    full_gray = cv2.cvtColor(full, cv2.COLOR_BGR2GRAY)
+                    ctx["gray"] = full_gray
+                full_lap = cv2.Laplacian(full_gray.astype(float), cv2.CV_64F)
+                ctx["full_lap"] = full_lap
+        else:
+            full_gray = cv2.cvtColor(full, cv2.COLOR_BGR2GRAY).astype(float)
+            full_lap = cv2.Laplacian(full_gray, cv2.CV_64F)
         bg_mask = np.ones((H, W), dtype=bool)
         # Exclude face region plus a 2px margin so Laplacian doesn't straddle the face border
         y1 = max(0, y - 2)

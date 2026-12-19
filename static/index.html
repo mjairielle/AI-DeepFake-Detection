@@ -628,6 +628,15 @@
                 </p>
             </div>
 
+            <div class="inline-notice hidden" id="tuning-auth-notice">
+                <span>Configuration updates are read-only on this server. Set ADMIN_API_KEY or ALLOW_PUBLIC_CONFIG=true to enable edits.</span>
+            </div>
+
+            <div class="grid-frame panel-block mb-24 hidden" id="tuning-admin-key-box">
+                <label class="field-label" for="tuning-admin-key">Admin API key</label>
+                <input class="input-control mono" id="tuning-admin-key" type="password" autocomplete="off" placeholder="Enter X-Admin-Key to save, reset, or retrain">
+            </div>
+
             <div id="tuning-panels-container"></div>
 
             <div class="action-bar action-bar--end action-bar--strong">

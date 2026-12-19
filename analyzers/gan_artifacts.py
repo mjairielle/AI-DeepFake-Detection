@@ -38,7 +38,6 @@ class GANArtifactAnalyzer:
         gray_u8 = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
         gray_bytes = gray_u8.tobytes()
         h, w = gray_u8.shape
-        gray = gray_u8.astype(np.float64)
 
         # FFT grid artifact & high-frequency energy ratio (shared 2D FFT)
         fft_score, hf_score, fh_flags = gan_math.fft_and_high_freq(
@@ -71,7 +70,7 @@ class GANArtifactAnalyzer:
             flags.extend(nu_flags)
 
         # Edge sharpness
-        es_score, es_flags = self._edge_sharpness(gray)
+        es_score, es_flags = self._edge_sharpness(gray_u8)
         scores.append(es_score)
         flags.extend(es_flags)
 
@@ -93,20 +92,6 @@ class GANArtifactAnalyzer:
         else:
             combined = 0.7 * mean_score + 0.3 * max_score
         return float(combined), float(nu_score), flags
-
-    def _fft_check(self, gray, fft_mag=None):
-        gb, h, w = _gray_bytes(gray)
-        fft_score, _, flags = gan_math.fft_and_high_freq(
-            gb, h, w, True, self.p.high_freq_energy_ratio_max
-        )
-        return fft_score, [f for f in flags if f == "fft_grid_artifact"]
-
-    def _high_freq_check(self, gray, fft_mag=None):
-        gb, h, w = _gray_bytes(gray)
-        _, hf_score, flags = gan_math.fft_and_high_freq(
-            gb, h, w, False, self.p.high_freq_energy_ratio_max
-        )
-        return hf_score, flags
 
     def _color_entropy(self, bgr):
         hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
@@ -132,18 +117,11 @@ class GANArtifactAnalyzer:
         score = 1.0 - min(entropy / 7.0, 1.0)
         return float(score), flags
 
-    def _checkerboard_check(self, gray):
-        gb, h, w = _gray_bytes(gray)
-        return gan_math.checkerboard_score(gb, h, w)
-
-    def _noise_uniformity(self, gray):
-        gb, h, w = _gray_bytes(gray)
-        return gan_math.noise_uniformity_score(gb, h, w, self.p.noise_variance_uniformity_max)
-
     def _edge_sharpness(self, gray):
-        edges = cv2.Canny(gray.astype(np.uint8), 50, 150)
-        h, w = gray.shape
-        non_bg_mask = (gray > 15) & (gray < 240)
+        gray_u8 = gray if gray.dtype == np.uint8 else gray.astype(np.uint8)
+        edges = cv2.Canny(gray_u8, 50, 150)
+        h, w = gray_u8.shape
+        non_bg_mask = (gray_u8 > 15) & (gray_u8 < 240)
         active_pixels = np.count_nonzero(non_bg_mask)
         if active_pixels > (h * w * 0.15):
             edge_ratio = np.count_nonzero(edges[non_bg_mask]) / float(active_pixels)

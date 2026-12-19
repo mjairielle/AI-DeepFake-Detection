@@ -661,10 +661,14 @@ async function fetchLearningStatus(): Promise<void> {
   }
 }
 
+function getAdminKey(): string {
+  return (document.getElementById('tuning-admin-key') as HTMLInputElement | null)?.value.trim() || '';
+}
+
 async function handleRetrain(): Promise<void> {
   showLoading('Retraining classifier...');
   try {
-    const res = await retrainClassifier();
+    const res = await retrainClassifier(getAdminKey());
     if (res.ok) {
       showToast(`Retraining complete. Accuracy: ${((res.data.accuracy || 0) * 100).toFixed(1)}%`);
       void fetchLearningStatus();
@@ -683,6 +687,18 @@ async function handleRetrain(): Promise<void> {
 async function fetchConfig(): Promise<void> {
   try {
     const res = await getConfig();
+    if (!res.ok) {
+      showToast('Error: ' + (res.data.error || 'Failed to load configuration.'), 'error');
+      return;
+    }
+    const adminKeyRequired = Boolean(res.data.admin_key_required);
+    const readOnly = res.data.write_enabled === false && !adminKeyRequired;
+    document.getElementById('tuning-admin-key-box')?.classList.toggle('hidden', !adminKeyRequired);
+    document.getElementById('tuning-auth-notice')?.classList.toggle('hidden', !readOnly);
+    const saveBtn = document.getElementById('save-config-btn') as HTMLButtonElement | null;
+    const resetBtn = document.getElementById('reset-config-btn') as HTMLButtonElement | null;
+    if (saveBtn) saveBtn.disabled = readOnly;
+    if (resetBtn) resetBtn.disabled = readOnly;
     renderAllTuningPanels(res.data.config);
   } catch {
     showToast('Failed to load configuration.', 'error');
@@ -838,7 +854,7 @@ async function saveConfig(): Promise<void> {
 
   showLoading('Saving configuration...');
   try {
-    const res = await postConfig(newConfig);
+    const res = await postConfig(newConfig, getAdminKey());
     if (res.ok) {
       showToast('Engine configuration updated successfully.');
     } else {
@@ -854,12 +870,12 @@ async function saveConfig(): Promise<void> {
 async function resetConfig(): Promise<void> {
   showLoading('Restoring default configuration...');
   try {
-    const res = await postConfig({ _reset: true });
+    const res = await postConfig({ _reset: true }, getAdminKey());
     if (res.ok) {
       showToast('Configuration reset to factory defaults.');
       void fetchConfig();
     } else {
-      showToast('Reset failed.', 'error');
+      showToast('Error: ' + (res.data.error || 'Reset failed.'), 'error');
     }
   } catch {
     showToast('Failed to reset configuration.', 'error');

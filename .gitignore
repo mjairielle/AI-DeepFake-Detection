@@ -44,4 +44,14 @@ rust/*/target/
 rust/*/python/*/*.so
 rust/*/python/*/*.pyd
 rust/*/python/*/*.dylib
+rust/*/*.jsonl
+rust/*/.rust-anything/
 *.cpython-*.so
+
+# Playwright artifacts
+test-results/
+playwright-report/
+blob-report/
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/

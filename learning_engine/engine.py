@@ -3,6 +3,7 @@ Learning Engine — Unified orchestrator
 """
 import logging
 import math
+import threading
 from typing import Dict, List, Tuple
 
 from learning_engine.feedback import FeedbackRecord, FeedbackStore
@@ -24,6 +25,7 @@ class LearningEngine:
         self.thresholds = AdaptiveThresholds()
         self.pattern_memory = PatternMemory()
         self.classifier = AdaptiveClassifier()
+        self._write_lock = threading.Lock()
         logger.info(
             "LearningEngine initialized: %d feedback records, "
             "%d patterns, classifier_ready=%s",
@@ -92,14 +94,24 @@ class LearningEngine:
             metadata=metadata or {},
         )
 
-        # Commit feedback, threshold stats, and deepfake pattern in one transaction
-        with self.feedback_store.Session() as db:
-            self.feedback_store.add(record, db=db)
-            self.thresholds.update_from_feedback(record, db=db)
-            if corrected_verdict == "deepfake":
-                manip_type = (metadata or {}).get("manipulation_type", "unknown")
-                self.pattern_memory.add_pattern(module_scores, manip_type, flags, db=db)
-            db.commit()
+        # Serialize duplicate check, feedback insert, threshold update, and pattern insert
+        pattern_added = False
+        with self._write_lock:
+            with self.feedback_store.Session() as db:
+                if self.feedback_store.has_file_hash(file_hash, db=db):
+                    return {
+                        "status": "duplicate_feedback",
+                        "error": "Feedback for this file has already been recorded.",
+                    }
+                self.feedback_store.add(record, db=db)
+                self.thresholds.update_from_feedback(record, db=db)
+                if corrected_verdict == "deepfake":
+                    manip_type = (metadata or {}).get("manipulation_type", "unknown")
+                    self.pattern_memory.add_pattern(module_scores, manip_type, flags, db=db)
+                    pattern_added = True
+                db.commit()
+            if pattern_added:
+                self.pattern_memory.invalidate_cache()
 
         # Trigger classifier retraining check
         self.classifier.notify_feedback(self.feedback_store)

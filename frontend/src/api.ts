@@ -13,8 +13,14 @@ const API_BASE = '';
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
   const res = await fetch(API_BASE + path, init);
-  const data = (await res.json()) as T;
-  return { ok: res.ok, status: res.status, data };
+  const text = await res.text();
+  try {
+    const data = JSON.parse(text) as T;
+    return { ok: res.ok, status: res.status, data };
+  } catch {
+    const fallback = { error: res.statusText || `HTTP ${res.status}` } as T;
+    return { ok: false, status: res.status, data: fallback };
+  }
 }
 
 export function getHealth(): Promise<ApiResult<HealthResponse>> {
@@ -25,10 +31,15 @@ export function getConfig(): Promise<ApiResult<ConfigResponse>> {
   return requestJson<ConfigResponse>('/api/config');
 }
 
-export function postConfig(body: Record<string, unknown>): Promise<ApiResult<ConfigResponse>> {
+export function postConfig(
+  body: Record<string, unknown>,
+  adminKey?: string,
+): Promise<ApiResult<ConfigResponse>> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (adminKey) headers['X-Admin-Key'] = adminKey;
   return requestJson<ConfigResponse>('/api/config', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(body),
   });
 }
@@ -59,6 +70,8 @@ export function getLearningStatus(): Promise<ApiResult<LearningStatus>> {
   return requestJson<LearningStatus>('/api/learning/status');
 }
 
-export function retrainClassifier(): Promise<ApiResult<RetrainResponse>> {
-  return requestJson<RetrainResponse>('/api/learning/retrain', { method: 'POST' });
+export function retrainClassifier(adminKey?: string): Promise<ApiResult<RetrainResponse>> {
+  const headers: Record<string, string> = {};
+  if (adminKey) headers['X-Admin-Key'] = adminKey;
+  return requestJson<RetrainResponse>('/api/learning/retrain', { method: 'POST', headers });
 }
