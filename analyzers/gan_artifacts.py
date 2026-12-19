@@ -11,9 +11,15 @@ import numpy as np
 import cv2
 
 from models import GANArtifactParams
-from analyzers.helpers import _safe_div
+import gan_math
 
 logger = logging.getLogger("deepfake_engine")
+
+
+def _gray_bytes(gray: np.ndarray) -> Tuple[bytes, int, int]:
+    u8 = np.ascontiguousarray(gray, dtype=np.uint8)
+    h, w = u8.shape
+    return u8.tobytes(), h, w
 
 
 class GANArtifactAnalyzer:
@@ -21,21 +27,29 @@ class GANArtifactAnalyzer:
         self.p = params
 
     def analyze_image(self, bgr: np.ndarray) -> Tuple[float, List[str]]:
+        combined, _, flags = self.analyze_image_detailed(bgr)
+        return combined, flags
+
+    def analyze_image_detailed(self, bgr: np.ndarray) -> Tuple[float, float, List[str]]:
         flags = []
         scores = []
+        nu_score = 0.0
 
-        gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float64)
+        gray_u8 = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+        gray_bytes = gray_u8.tobytes()
+        h, w = gray_u8.shape
+        gray = gray_u8.astype(np.float64)
 
-        # FFT grid artifact check
+        # FFT grid artifact & high-frequency energy ratio (shared 2D FFT)
+        fft_score, hf_score, fh_flags = gan_math.fft_and_high_freq(
+            gray_bytes, h, w,
+            self.p.fft_grid_artifact_check,
+            self.p.high_freq_energy_ratio_max,
+        )
         if self.p.fft_grid_artifact_check:
-            s, f = self._fft_check(gray)
-            scores.append(s)
-            flags.extend(f)
-
-        # High-frequency energy ratio
-        hf_score, hf_flags = self._high_freq_check(gray)
+            scores.append(fft_score)
         scores.append(hf_score)
-        flags.extend(hf_flags)
+        flags.extend(fh_flags)
 
         # Color histogram entropy
         ent_score, ent_flags = self._color_entropy(bgr)
@@ -44,13 +58,15 @@ class GANArtifactAnalyzer:
 
         # Checkerboard artifact
         if self.p.checkerboard_artifact_check:
-            cb_score, cb_flags = self._checkerboard_check(gray)
+            cb_score, cb_flags = gan_math.checkerboard_score(gray_bytes, h, w)
             scores.append(cb_score)
             flags.extend(cb_flags)
 
         # Noise uniformity
         if self.p.noise_pattern_consistency_check:
-            nu_score, nu_flags = self._noise_uniformity(gray)
+            nu_score, nu_flags = gan_math.noise_uniformity_score(
+                gray_bytes, h, w, self.p.noise_variance_uniformity_max
+            )
             scores.append(nu_score)
             flags.extend(nu_flags)
 
@@ -61,12 +77,12 @@ class GANArtifactAnalyzer:
 
         # DCT block analysis
         if getattr(self.p, 'dct_block_analysis', True):
-            dct_score, dct_flags = self._dct_check(gray)
+            dct_score, dct_flags = gan_math.dct_block_score(gray_bytes, h, w)
             scores.append(dct_score)
             flags.extend(dct_flags)
 
         if not scores:
-            return 0.0, flags
+            return 0.0, nu_score, flags
         # Use a blend of max signal and mean to avoid diluting a single strong
         # deepfake indicator across many clean sub-checks.
         top_scores = sorted(scores, reverse=True)
@@ -76,59 +92,21 @@ class GANArtifactAnalyzer:
             combined = 0.5 * max_score + 0.5 * mean_score
         else:
             combined = 0.7 * mean_score + 0.3 * max_score
-        return float(combined), flags
+        return float(combined), float(nu_score), flags
 
-    def _fft_check(self, gray):
-        """
-        FFT grid artifact check.
-        Compares peripheral spectral energy to central, detecting periodic
-        grid-like artifacts typical of GAN upsampling layers.
-        """
-        f_transform = np.fft.fft2(gray)
-        f_shift = np.fft.fftshift(f_transform)
-        magnitude = 20 * np.log(np.abs(f_shift) + 1)
-        h, w = magnitude.shape
-        center = magnitude[h//2-2:h//2+2, w//2-2:w//2+2]
-        periphery = magnitude.copy()
-        periphery[h//4:3*h//4, w//4:3*w//4] = 0
-        p = periphery[periphery > 0]
-        if len(p) == 0:
-            return 0.0, []
-        p_mean = p.mean()
-        p_max = p.max()
-        p_std = p.std()
-        ratio = _safe_div(p_mean, center.mean(), 0)
-        spike_metric = (p_max - p_mean) / max(p_std, 1e-5)
+    def _fft_check(self, gray, fft_mag=None):
+        gb, h, w = _gray_bytes(gray)
+        fft_score, _, flags = gan_math.fft_and_high_freq(
+            gb, h, w, True, self.p.high_freq_energy_ratio_max
+        )
+        return fft_score, [f for f in flags if f == "fft_grid_artifact"]
 
-        score = min(max(0.0, (ratio - 0.40) / 0.15), 1.0)
-        flags = []
-        if ratio > 0.52 and spike_metric > 5.5:
-            flags.append("fft_grid_artifact")
-        return float(score), flags
-
-    def _high_freq_check(self, gray):
-        rows, cols = gray.shape
-        crow, ccol = rows // 2, cols // 2
-        f = np.fft.fft2(gray)
-        fshift = np.fft.fftshift(f)
-        mag = np.abs(fshift)
-        total = mag.sum()
-        r = min(crow, ccol) // 3
-        y, x = np.ogrid[:rows, :cols]
-        mask = ((y - crow)**2 + (x - ccol)**2) > r**2
-        hf_energy = mag[mask].sum()
-        ratio = _safe_div(hf_energy, total, 0.5)
-
-        # Check if image has large uniform background (e.g. studio portrait)
-        non_bg_mask = (gray > 15) & (gray < 240)
-        bg_fraction = 1.0 - (np.count_nonzero(non_bg_mask) / float(rows * cols))
-        effective_min = self.p.high_freq_energy_ratio_max * (0.6 if bg_fraction > 0.3 else 1.0)
-
-        flags = []
-        if ratio < effective_min:
-            flags.append("suppressed_high_frequency")
-        score = 1.0 - min(ratio / 0.5, 1.0)
-        return float(score), flags
+    def _high_freq_check(self, gray, fft_mag=None):
+        gb, h, w = _gray_bytes(gray)
+        _, hf_score, flags = gan_math.fft_and_high_freq(
+            gb, h, w, False, self.p.high_freq_energy_ratio_max
+        )
+        return hf_score, flags
 
     def _color_entropy(self, bgr):
         hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
@@ -155,63 +133,12 @@ class GANArtifactAnalyzer:
         return float(score), flags
 
     def _checkerboard_check(self, gray):
-        h, w = gray.shape
-        block = 8
-        if h < 2 * block or w < 2 * block:
-            return 0.0, []
-
-        n_rows = h // block
-        n_cols = w // block
-        block_means = np.zeros((n_rows, n_cols), dtype=np.float64)
-        for i in range(n_rows):
-            for j in range(n_cols):
-                block_means[i, j] = gray[i*block:(i+1)*block, j*block:(j+1)*block].mean()
-
-        i_idx, j_idx = np.ogrid[:n_rows, :n_cols]
-        parity = ((-1.0) ** (i_idx + j_idx))
-        centered = block_means - block_means.mean()
-        std_val = np.std(block_means)
-        if std_val < 1e-4:
-            return 0.0, []
-
-        checker_corr = abs(np.mean(parity * centered)) / std_val
-        score = min(max(0.0, (checker_corr - 0.25) / 0.5), 1.0)
-        flags = ["checkerboard_pattern"] if score > 0.5 else []
-        return float(score), flags
+        gb, h, w = _gray_bytes(gray)
+        return gan_math.checkerboard_score(gb, h, w)
 
     def _noise_uniformity(self, gray):
-        h, w = gray.shape
-        block = max(h, w) // 4
-        if block < 8:
-            return 0.0, []
-
-        blurred = cv2.GaussianBlur(gray, (3, 3), 0.8)
-        res = gray.astype(np.float64) - blurred.astype(np.float64)
-
-        sigmas = []
-        for i in range(0, h - block + 1, block):
-            for j in range(0, w - block + 1, block):
-                patch_gray = gray[i:i+block, j:j+block]
-                if patch_gray.std() < 3.0:
-                    continue
-                patch_res = res[i:i+block, j:j+block]
-                mad = np.median(np.abs(patch_res - np.median(patch_res)))
-                sigma = 1.4826 * mad
-                if sigma > 0.1:
-                    sigmas.append(sigma)
-
-        if len(sigmas) < 2:
-            return 0.0, []
-
-        mean_sigma = np.mean(sigmas)
-        std_sigma = np.std(sigmas)
-        uniformity = float(std_sigma / max(mean_sigma, 1e-4))
-
-        score = min(max(0.0, (uniformity - 0.5) / 0.8), 1.0)
-        flags = []
-        if uniformity > self.p.noise_variance_uniformity_max and score > 0.5:
-            flags.append("noise_pattern_inconsistency")
-        return float(score), flags
+        gb, h, w = _gray_bytes(gray)
+        return gan_math.noise_uniformity_score(gb, h, w, self.p.noise_variance_uniformity_max)
 
     def _edge_sharpness(self, gray):
         edges = cv2.Canny(gray.astype(np.uint8), 50, 150)
@@ -224,11 +151,10 @@ class GANArtifactAnalyzer:
             edge_ratio = edges.mean() / 255.0
 
         lo, hi = self.p.edge_response_sharpness_range
-        effective_lo = min(lo, 0.012)
         flags = []
-        if edge_ratio < effective_lo:
+        if edge_ratio < lo:
             flags.append("edges_too_soft")
-            score = (effective_lo - edge_ratio) / effective_lo
+            score = (lo - edge_ratio) / max(lo, 1e-6)
         elif edge_ratio > hi:
             flags.append("edges_too_sharp")
             score = (edge_ratio - hi) / (1.0 - hi)
@@ -237,41 +163,5 @@ class GANArtifactAnalyzer:
         return min(float(score), 1.0), flags
 
     def _dct_check(self, gray: np.ndarray) -> Tuple[float, List[str]]:
-        """
-        8x8 DCT Block analysis.
-        Detects double-JPEG compression anomalies, periodic grid traces,
-        and abnormal AC coefficient distributions common in synthetic generators.
-        """
-        h, w = gray.shape
-        block = 8
-        if h < block * 2 or w < block * 2:
-            return 0.0, []
-
-        ratios = []
-        step = max(block, (min(h, w) // 16))
-        for i in range(0, h - block + 1, step):
-            for j in range(0, w - block + 1, step):
-                blk = gray[i:i+block, j:j+block].astype(np.float32)
-                if np.std(blk) < 3.0:
-                    continue  # Skip uniform flat background blocks
-                dct_blk = cv2.dct(blk)
-                ac_vals = dct_blk.flatten()[1:]
-                std_ac = np.std(ac_vals)
-                mean_ac = np.mean(np.abs(ac_vals))
-                if mean_ac > 1e-3:
-                    ratios.append(std_ac / mean_ac)
-
-        if len(ratios) < 10:
-            return 0.0, []
-
-        avg_ratio = float(np.mean(ratios))
-        flags = []
-        score = 0.0
-        if avg_ratio < 1.15:
-            score = min((1.15 - avg_ratio) / 0.5, 1.0)
-            flags.append("dct_coefficient_anomaly")
-        elif avg_ratio > 3.6:
-            score = min((avg_ratio - 3.6) / 2.0, 1.0)
-            flags.append("dct_periodic_frequency_anomaly")
-
-        return float(score), flags
+        gb, h, w = _gray_bytes(gray)
+        return gan_math.dct_block_score(gb, h, w)

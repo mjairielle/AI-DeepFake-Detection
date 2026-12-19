@@ -36,7 +36,7 @@ class AudioAnalyzer:
         flags = []
 
         try:
-            y, sr = librosa.load(audio_path, sr=self.p.sample_rate_hz)
+            y, sr = librosa.load(audio_path, sr=self.p.sample_rate_hz, duration=60.0)
         except Exception as e:
             return 0.0, empty_sub, [f"audio_load_error: {e}"]
 
@@ -56,7 +56,8 @@ class AudioAnalyzer:
         sf_score = min(sf_mean / 1.0, 1.0)
 
         # Spectral rolloff
-        rolloff = librosa.feature.spectral_rolloff(y=y, sr=sr, roll_percent=0.85)
+        roll_pct = float(np.clip(self.p.spectral_rolloff_threshold, 0.01, 0.99))
+        rolloff = librosa.feature.spectral_rolloff(y=y, sr=sr, roll_percent=roll_pct)
         rolloff_norm = float(rolloff.mean() / (sr / 2))
         rolloff_score = 1.0 - min(max(rolloff_norm, 0.0), 1.0)
 

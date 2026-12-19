@@ -1,17 +1,12 @@
 """
 Feedback Store — Persistent labeled dataset from user corrections
 """
-import os
-import json
 import time
 import logging
-import threading
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field
 from typing import Dict, List, Tuple
 
 import numpy as np
-
-from learning_engine.config import DATA_DIR
 
 logger = logging.getLogger("learning_engine")
 
@@ -29,24 +24,18 @@ class FeedbackRecord:
     timestamp: float = 0.0
     metadata: Dict = field(default_factory=dict)
 
-    def feature_vector(self) -> np.ndarray:
-        """Convert module_scores to a fixed-order numeric vector."""
-        keys = sorted(self.module_scores.keys())
-        return np.array([self.module_scores[k] for k in keys], dtype=np.float64)
-
 
 class FeedbackStore:
     """SQLAlchemy-backed store for user feedback."""
 
-    def __init__(self, path: str = None):
-        # path is ignored now, kept for backward compatibility in signature if needed
+    def __init__(self):
         from learning_engine.db import SessionLocal
         self.Session = SessionLocal
 
-    def add(self, record: FeedbackRecord):
+    def add(self, record: FeedbackRecord, db=None):
         from learning_engine.db import FeedbackDB
         record.timestamp = record.timestamp or time.time()
-        
+
         db_record = FeedbackDB(
             record_id=record.record_id,
             file_hash=record.file_hash,
@@ -58,11 +47,14 @@ class FeedbackStore:
         db_record.module_scores = record.module_scores
         db_record.flags = record.flags
         db_record.metadata_dict = record.metadata
-        
-        with self.Session() as db:
+
+        if db is not None:
             db.add(db_record)
-            db.commit()
-            
+        else:
+            with self.Session() as session:
+                session.add(db_record)
+                session.commit()
+
         logger.info("Feedback stored in DB: hash=%s  corrected=%s",
                      record.file_hash[:12], record.corrected_verdict)
 

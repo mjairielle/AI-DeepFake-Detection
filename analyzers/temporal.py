@@ -26,15 +26,16 @@ class TemporalAnalyzer:
 
         flags = []
         scores = []
+        grays = [cv2.cvtColor(f, cv2.COLOR_BGR2GRAY) if f.ndim == 3 else f for f in frames]
 
         # Flicker detection
-        flicker = self._detect_flicker(frames)
+        flicker = self._detect_flicker(grays)
         if flicker > self.p.flicker_detection_threshold:
             flags.append("temporal_flicker_detected")
         scores.append(min(flicker / 0.3, 1.0))
 
         # Optical flow consistency
-        flow_score = self._optical_flow_check(frames)
+        flow_score = self._optical_flow_check(grays)
         if flow_score < self.p.optical_flow_consistency_min:
             flags.append("optical_flow_inconsistency")
         scores.append(1.0 - flow_score)
@@ -47,7 +48,7 @@ class TemporalAnalyzer:
             scores.append(dup_ratio)
 
         # Compression artifacts
-        comp = self._compression_check(frames)
+        comp = self._compression_check(grays)
         if comp > self.p.compression_artifact_sensitivity:
             flags.append("double_compression_artifacts")
         scores.append(comp)
@@ -57,15 +58,18 @@ class TemporalAnalyzer:
     def _detect_flicker(self, frames):
         if len(frames) < 2:
             return 0.0
-        luminances = [cv2.cvtColor(f, cv2.COLOR_BGR2GRAY).mean() for f in frames]
+        luminances = [
+            (cv2.cvtColor(f, cv2.COLOR_BGR2GRAY) if f.ndim == 3 else f).mean()
+            for f in frames
+        ]
         diffs = np.abs(np.diff(luminances))
         return float(diffs.mean() / 255.0)
 
     def _optical_flow_check(self, frames):
         consistencies = []
-        prev_gray = cv2.cvtColor(frames[0], cv2.COLOR_BGR2GRAY)
+        prev_gray = cv2.cvtColor(frames[0], cv2.COLOR_BGR2GRAY) if frames[0].ndim == 3 else frames[0]
         for f in frames[1::max(1, len(frames)//10)]:
-            curr_gray = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
+            curr_gray = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY) if f.ndim == 3 else f
             flow = cv2.calcOpticalFlowFarneback(
                 prev_gray, curr_gray, None, 0.5, 3, 15, 3, 5, 1.2, 0
             )
@@ -86,7 +90,7 @@ class TemporalAnalyzer:
     def _compression_check(self, frames):
         scores = []
         for f in frames[::max(1, len(frames)//5)]:
-            gray = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY).astype(float)
+            gray = (cv2.cvtColor(f, cv2.COLOR_BGR2GRAY) if f.ndim == 3 else f).astype(float)
             h8 = 8 * (gray.shape[0] // 8)
             w8 = 8 * (gray.shape[1] // 8)
             if h8 < 8 or w8 < 8:

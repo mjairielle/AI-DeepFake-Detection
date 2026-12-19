@@ -4,20 +4,19 @@ import cv2
 import os
 
 from detector import DeepfakeDetector
+from media_utils import detect_media_type
 from models import MediaType, Verdict
 
 @pytest.fixture
 def detector():
     return DeepfakeDetector()
 
-def test_detect_media_type_image(tmp_path):
-    # Setup dummy image
-    p = tmp_path / "test.jpg"
-    p.write_text("")
-    # detector.analyze should use media_utils.detect_media_type
-    # But since it's an empty file, it might fail image loading.
-    # We can mock detect_media_type or just use a real tiny image.
-    pass
+def test_detect_media_type():
+    assert detect_media_type("photo.jpg") == MediaType.IMAGE
+    assert detect_media_type("clip.mp4") == MediaType.VIDEO
+    assert detect_media_type("voice.wav") == MediaType.AUDIO
+    with pytest.raises(ValueError):
+        detect_media_type("notes.txt")
 
 def test_detector_analyze_image(detector, tmp_path, monkeypatch):
     # Create a real small image
@@ -28,9 +27,12 @@ def test_detector_analyze_image(detector, tmp_path, monkeypatch):
     # Mock the analyzers to return deterministic values
     def mock_analyze_image(img_arg):
         return 0.9, ["mock_flag"]
-    
+
+    def mock_analyze_image_detailed(img_arg):
+        return 0.9, 0.9, ["mock_flag"]
+
     monkeypatch.setattr(detector.facial, "analyze_image", mock_analyze_image)
-    monkeypatch.setattr(detector.gan, "analyze_image", mock_analyze_image)
+    monkeypatch.setattr(detector.gan, "analyze_image_detailed", mock_analyze_image_detailed)
     
     def mock_metadata_analyze(path_arg):
         return 0.9, ["meta_flag"]
@@ -77,3 +79,37 @@ def test_detector_authentic_studio_portrait(detector, tmp_path):
     assert "face_bg_color_mismatch" not in result.flags
     assert "checkerboard_pattern" not in result.flags
     assert "fft_grid_artifact" not in result.flags
+
+
+def test_detector_no_face_skips_gan_flags(detector, tmp_path):
+    """Non-face images skip GAN analysis and do not leak GAN warning flags."""
+    p = tmp_path / "plain.png"
+    img = np.full((128, 128, 3), 140, dtype=np.uint8)
+    cv2.imwrite(str(p), img)
+
+    result = detector.analyze(str(p))
+    assert result.module_scores["gan_artifacts"] == 0.0
+    assert "no_face_detected" in result.flags
+    assert "non_photographic_or_no_face" in result.flags
+    for leaked in ("low_color_entropy", "edges_too_soft", "suppressed_high_frequency"):
+        assert leaked not in result.flags
+
+
+def test_detector_analyze_video_end_to_end(detector, tmp_path):
+    """End-to-end video analysis on a small synthetic OpenCV video."""
+    vid_path = str(tmp_path / "sample.avi")
+    fourcc = cv2.VideoWriter_fourcc(*"MJPG")
+    writer = cv2.VideoWriter(vid_path, fourcc, 10.0, (96, 96))
+    assert writer.isOpened()
+    rng = np.random.RandomState(7)
+    for i in range(35):
+        frame = rng.randint(40, 200, (96, 96, 3), dtype=np.uint8)
+        cv2.circle(frame, (20 + i, 48), 10, (220, 180, 120), -1)
+        writer.write(frame)
+    writer.release()
+
+    result = detector.analyze(vid_path)
+    assert result.media_type == MediaType.VIDEO.value
+    assert result.verdict != "error"
+    assert "temporal_analysis" in result.module_scores
+    assert "gan_artifacts" in result.module_scores

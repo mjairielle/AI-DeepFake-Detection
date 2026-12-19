@@ -71,24 +71,20 @@ class DeepfakeDetector:
         module_scores["facial_analysis"] = s
         all_flags.extend(f)
 
-        s, f = self.gan.analyze_image(bgr)
-        module_scores["gan_artifacts"] = s
-        all_flags.extend(f)
-
-        s, f = self.metadata.analyze(path)
-        module_scores["metadata_forensics"] = s
-        all_flags.extend(f)
-
-        # Heuristic for digital graphics, screenshots, and non-face images
+        # Skip GAN/noise analysis for digital graphics, screenshots, and non-face images
         if "no_face_detected" in all_flags:
             all_flags.append("non_photographic_or_no_face")
             module_scores["gan_artifacts"] = 0.0
             module_scores["noise_analysis"] = 0.0
         else:
-            gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float64)
-            nu_score, nu_flags = self.gan._noise_uniformity(gray)
-            module_scores["noise_analysis"] = nu_score
-            all_flags.extend(nu_flags)
+            gan_s, nu_s, gan_f = self.gan.analyze_image_detailed(bgr)
+            module_scores["gan_artifacts"] = gan_s
+            module_scores["noise_analysis"] = nu_s
+            all_flags.extend(gan_f)
+
+        s, f = self.metadata.analyze(path)
+        module_scores["metadata_forensics"] = s
+        all_flags.extend(f)
 
         weights = self.config.scoring.image_weights
         return self._build_result(

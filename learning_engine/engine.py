@@ -40,8 +40,9 @@ class LearningEngine:
         """
         meta = {}
 
-        # 1. Apply threshold adjustments
-        adjusted = self.thresholds.apply(module_scores)
+        # 1. Apply threshold adjustments (single DB read)
+        current_adj = self.thresholds.adjustments
+        adjusted = self.thresholds.apply(module_scores, adjustments=current_adj)
 
         # 2. Check pattern memory
         pattern_match = self.pattern_memory.find_similar(module_scores)
@@ -66,9 +67,7 @@ class LearningEngine:
                 for k in adjusted:
                     adjusted[k] = adjusted[k] * (1 - ml_weight) + ml_prob * ml_weight
 
-        meta["adjustments_applied"] = len(self.thresholds.adjustments) > 0
-        meta["total_feedback"] = self.feedback_store.count
-        meta["patterns_stored"] = self.pattern_memory.count
+        meta["adjustments_applied"] = len(current_adj) > 0
 
         return adjusted, meta
 
@@ -93,18 +92,16 @@ class LearningEngine:
             metadata=metadata or {},
         )
 
-        # 1. Store feedback
-        self.feedback_store.add(record)
+        # Commit feedback, threshold stats, and deepfake pattern in one transaction
+        with self.feedback_store.Session() as db:
+            self.feedback_store.add(record, db=db)
+            self.thresholds.update_from_feedback(record, db=db)
+            if corrected_verdict == "deepfake":
+                manip_type = (metadata or {}).get("manipulation_type", "unknown")
+                self.pattern_memory.add_pattern(module_scores, manip_type, flags, db=db)
+            db.commit()
 
-        # 2. Update adaptive thresholds
-        self.thresholds.update_from_feedback(record)
-
-        # 3. If user confirmed deepfake, add to pattern memory
-        if corrected_verdict == "deepfake":
-            manip_type = (metadata or {}).get("manipulation_type", "unknown")
-            self.pattern_memory.add_pattern(module_scores, manip_type, flags)
-
-        # 4. Trigger classifier retraining check
+        # Trigger classifier retraining check
         self.classifier.notify_feedback(self.feedback_store)
 
         return {

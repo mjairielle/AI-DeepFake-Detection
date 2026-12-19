@@ -106,7 +106,7 @@ class FacialAnalyzer:
 
         # Color mismatch face vs background
         cm = self._color_mismatch(roi, full, x, y, w, h)
-        effective_cm_tol = max(self.p.color_mismatch_tolerance, 26.0)
+        effective_cm_tol = self.p.color_mismatch_tolerance
         if cm > effective_cm_tol:
             flags.append("face_bg_color_mismatch")
             cm_norm = min(max(0.0, (cm - effective_cm_tol) / 25.0) + 0.35, 1.0)
@@ -125,7 +125,7 @@ class FacialAnalyzer:
 
         # Symmetry check
         sym = self._symmetry_score(roi)
-        effective_sym_tol = max(self.p.landmark_symmetry_tolerance, 0.24)
+        effective_sym_tol = self.p.landmark_symmetry_tolerance
         if sym > effective_sym_tol:
             flags.append("facial_asymmetry_anomaly")
         scores.append(min(max(0.0, (sym - 0.15) / 0.35), 1.0))

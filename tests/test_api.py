@@ -148,4 +148,36 @@ def test_ui_theme_and_sections(client):
         assert marker in css
 
 
+def test_learning_status_and_retrain_endpoints(client):
+    res_status = client.get('/api/learning/status', environ_base={'REMOTE_ADDR': '10.0.0.20'})
+    assert res_status.status_code == 200
+    status_data = res_status.get_json()
+    assert 'feedback' in status_data
+    assert 'classifier' in status_data
+
+    res_retrain = client.post('/api/learning/retrain', environ_base={'REMOTE_ADDR': '10.0.0.21'})
+    assert res_retrain.status_code == 200
+    retrain_data = res_retrain.get_json()
+    assert retrain_data['status'] == 'retrain_complete'
+    assert 'is_ready' in retrain_data
+
+
+def test_analyze_500_hides_internal_error(client, monkeypatch):
+    def boom(_path):
+        raise RuntimeError("/secret/internal/path")
+
+    monkeypatch.setattr(detector, "analyze", boom)
+    data = {'file': (io.BytesIO(b"\xff\xd8\xff\xdb\x00C\x00dummy"), 'test.jpg')}
+    res = client.post(
+        '/api/analyze',
+        data=data,
+        content_type='multipart/form-data',
+        environ_base={'REMOTE_ADDR': '10.0.0.22'},
+    )
+    assert res.status_code == 500
+    body = res.get_json()
+    assert body['error'] == 'Internal analysis error.'
+    assert '/secret/internal/path' not in body['error']
+
+
 

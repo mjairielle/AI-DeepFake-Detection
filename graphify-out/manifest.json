@@ -1,0 +1,524 @@
+{
+  "analyzers/__init__.py": {
+    "mtime": 1795485459.9875982,
+    "seen": 1797644125.3872082,
+    "ast_hash": "1b1532b053c7f2733b1231c83a34742b",
+    "semantic_hash": ""
+  },
+  "analyzers/audio.py": {
+    "mtime": 1797644840.388318,
+    "seen": 1797645059.712508,
+    "ast_hash": "46aa0d4da8124c1443735ab4fef3f25b",
+    "semantic_hash": ""
+  },
+  "analyzers/facial.py": {
+    "mtime": 1797644840.3973181,
+    "seen": 1797645059.712511,
+    "ast_hash": "6d9356906a76d059bf33607f36b5cc31",
+    "semantic_hash": ""
+  },
+  "analyzers/gan_artifacts.py": {
+    "mtime": 1797645826.9984367,
+    "seen": 1797646179.8540266,
+    "ast_hash": "cf1ddffbd2e149cad5f56621813d20eb",
+    "semantic_hash": ""
+  },
+  "analyzers/helpers.py": {
+    "mtime": 1795485459.987912,
+    "seen": 1797644125.3872178,
+    "ast_hash": "8a38873fb373ba90f072484274f4e562",
+    "semantic_hash": ""
+  },
+  "analyzers/metadata.py": {
+    "mtime": 1797646694.2366107,
+    "seen": 1797646820.2209294,
+    "ast_hash": "15a40432e6220497a17cd64173fd1cdd",
+    "semantic_hash": ""
+  },
+  "analyzers/temporal.py": {
+    "mtime": 1797644840.4203181,
+    "seen": 1797645059.7125168,
+    "ast_hash": "c424f521ab226de49c7271ace7b7846d",
+    "semantic_hash": ""
+  },
+  "api.py": {
+    "mtime": 1797644926.5006871,
+    "seen": 1797645059.712518,
+    "ast_hash": "989496f213ca1dfa6f95a82aac2b7067",
+    "semantic_hash": ""
+  },
+  "detector.py": {
+    "mtime": 1797644840.4323182,
+    "seen": 1797645059.7125192,
+    "ast_hash": "8911599db5855a738b2b519309201ab4",
+    "semantic_hash": ""
+  },
+  "docker-compose.yml": {
+    "mtime": 1797644926.5556872,
+    "seen": 1797645059.7125201,
+    "ast_hash": "981e49771933a348afacf1bf75a085dd",
+    "semantic_hash": ""
+  },
+  "learning_engine/__init__.py": {
+    "mtime": 1795485459.9883614,
+    "seen": 1797644125.387223,
+    "ast_hash": "dfd4b240612564deb50d87e72adaf818",
+    "semantic_hash": ""
+  },
+  "learning_engine/classifier.py": {
+    "mtime": 1797644875.4514682,
+    "seen": 1797645059.7125223,
+    "ast_hash": "282d6ee6a275faef00bdf246c3dde7de",
+    "semantic_hash": ""
+  },
+  "learning_engine/config.py": {
+    "mtime": 1795485459.988421,
+    "seen": 1797644125.3872252,
+    "ast_hash": "b0b6dadb4d14953fe7e72dbbb2abd41b",
+    "semantic_hash": ""
+  },
+  "learning_engine/db.py": {
+    "mtime": 1797644875.3214676,
+    "seen": 1797645059.7125237,
+    "ast_hash": "c1f1dfc94ab951223858fd9e4ab486a8",
+    "semantic_hash": ""
+  },
+  "learning_engine/engine.py": {
+    "mtime": 1797644875.4344683,
+    "seen": 1797645059.712525,
+    "ast_hash": "201a2fa7831a25ffcc8f34df618fc33a",
+    "semantic_hash": ""
+  },
+  "learning_engine/feedback.py": {
+    "mtime": 1797644875.3364677,
+    "seen": 1797645059.7125256,
+    "ast_hash": "565e22fcee5a4a5cb0d08ebeed6b58fa",
+    "semantic_hash": ""
+  },
+  "learning_engine/patterns.py": {
+    "mtime": 1797646562.9321492,
+    "seen": 1797646820.2209666,
+    "ast_hash": "dec6d0aa370d917fa934dfa5858722b4",
+    "semantic_hash": ""
+  },
+  "learning_engine/thresholds.py": {
+    "mtime": 1797644875.385468,
+    "seen": 1797645059.712527,
+    "ast_hash": "f3604e828258c96def2ef5dfe3a679d7",
+    "semantic_hash": ""
+  },
+  "main.py": {
+    "mtime": 1795485459.9886827,
+    "seen": 1797644125.3872297,
+    "ast_hash": "22346ec6d47866e13f12b3267119681d",
+    "semantic_hash": ""
+  },
+  "media_utils.py": {
+    "mtime": 1797644840.3713179,
+    "seen": 1797645059.712529,
+    "ast_hash": "4fc198c7aca21d2dc4bb7e9165aee39a",
+    "semantic_hash": ""
+  },
+  "models.py": {
+    "mtime": 1797644808.5501816,
+    "seen": 1797645059.71253,
+    "ast_hash": "75a815c4668f6c5066acdbefc72f4aad",
+    "semantic_hash": ""
+  },
+  "security.py": {
+    "mtime": 1797646413.6146245,
+    "seen": 1797646820.2210479,
+    "ast_hash": "e0458cd65540469580603142a0a2b12f",
+    "semantic_hash": ""
+  },
+  "static/styles.css": {
+    "mtime": 1797647473.4503436,
+    "seen": 1797647502.0581515,
+    "ast_hash": "b5c90f86d39a4fbe5c916bb79f8f6069",
+    "semantic_hash": ""
+  },
+  "tests/test_analyzers.py": {
+    "mtime": 1797644968.270866,
+    "seen": 1797645059.7125325,
+    "ast_hash": "8a4d5aad25b8ab963b639c05398951b5",
+    "semantic_hash": ""
+  },
+  "tests/test_api.py": {
+    "mtime": 1797644968.310866,
+    "seen": 1797645059.7125335,
+    "ast_hash": "0dc9625024f8e15a191da19c27728945",
+    "semantic_hash": ""
+  },
+  "tests/test_detector.py": {
+    "mtime": 1797644968.234866,
+    "seen": 1797645059.7125342,
+    "ast_hash": "2794604e6333c1db18781d0e3463fbb7",
+    "semantic_hash": ""
+  },
+  "tests/test_edge_cases.py": {
+    "mtime": 1797644968.294866,
+    "seen": 1797645059.7125354,
+    "ast_hash": "f5e7281cfa14686c713f894209b7f6bd",
+    "semantic_hash": ""
+  },
+  "tests/test_learning_engine.py": {
+    "mtime": 1795485459.9896607,
+    "seen": 1797644125.3872373,
+    "ast_hash": "d3d726cde602e5849dd203e20d2c8c23",
+    "semantic_hash": ""
+  },
+  "tests/test_models.py": {
+    "mtime": 1795485459.9896607,
+    "seen": 1797644125.387238,
+    "ast_hash": "ea3b3308ea8b58becd703ed2215ad7ee",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1797646814.8110342,
+    "seen": 1797646820.2210636,
+    "ast_hash": "d322aacb8cd6cb714715962c6c878c9f",
+    "semantic_hash": ""
+  },
+  "requirements.txt": {
+    "mtime": 1797644926.514687,
+    "seen": 1797645059.7125404,
+    "ast_hash": "b022076c6054e0977cd3d25e4823dcf0",
+    "semantic_hash": ""
+  },
+  "static/index.html": {
+    "mtime": 1797647422.0711656,
+    "seen": 1797647502.0581646,
+    "ast_hash": "bd9317b4eb33697b2694ae91839277cb",
+    "semantic_hash": ""
+  },
+  "frontend/package.json": {
+    "mtime": 1797645926.7538118,
+    "seen": 1797646179.8540356,
+    "ast_hash": "dfa35d6c7c4a07611d254ce24d2e422e",
+    "semantic_hash": ""
+  },
+  "frontend/src/api.ts": {
+    "mtime": 1797645926.8608122,
+    "seen": 1797646179.8540368,
+    "ast_hash": "354decacce96e950bce4a43405cf275b",
+    "semantic_hash": ""
+  },
+  "frontend/src/main.ts": {
+    "mtime": 1797647482.1873739,
+    "seen": 1797647502.0580888,
+    "ast_hash": "c93d52b9e6a44a98a9f79e8affd226ba",
+    "semantic_hash": ""
+  },
+  "frontend/src/types.ts": {
+    "mtime": 1797645926.8378122,
+    "seen": 1797646179.8540385,
+    "ast_hash": "8ee93e89724ec018561b5eb491e71eb9",
+    "semantic_hash": ""
+  },
+  "frontend/tsconfig.json": {
+    "mtime": 1797645926.778812,
+    "seen": 1797646179.8540397,
+    "ast_hash": "a0af1183728c2d7b57d14f60114420b0",
+    "semantic_hash": ""
+  },
+  "frontend/vite.config.ts": {
+    "mtime": 1797645926.813812,
+    "seen": 1797646179.8540406,
+    "ast_hash": "0fb5596372389840c55f25a7524d2342",
+    "semantic_hash": ""
+  },
+  "gan_math.py": {
+    "mtime": 1797646119.9295382,
+    "seen": 1797646179.8540413,
+    "ast_hash": "f5d9a329d19d87ecf6560fa38d19c510",
+    "semantic_hash": ""
+  },
+  "rust/gan-math-rs/Cargo.toml": {
+    "mtime": 1797645899.7437103,
+    "seen": 1797646179.8540542,
+    "ast_hash": "72df037bf7a3b6434394ccc05a752126",
+    "semantic_hash": ""
+  },
+  "rust/gan-math-rs/build.rs": {
+    "mtime": 1797645840.0141559,
+    "seen": 1797646179.8540552,
+    "ast_hash": "838d8b229154ea4c4883c59e9dfb03b3",
+    "semantic_hash": ""
+  },
+  "rust/gan-math-rs/python/gan_math_rs/__init__.py": {
+    "mtime": 1797645840.013714,
+    "seen": 1797646179.854056,
+    "ast_hash": "82cc5f1b4a21029696a1f817c0fdd8fc",
+    "semantic_hash": ""
+  },
+  "rust/gan-math-rs/recorded-from.json": {
+    "mtime": 1797645869.5415967,
+    "seen": 1797646179.8540573,
+    "ast_hash": "b92a028da9c216a0fff9104fb0c40989",
+    "semantic_hash": ""
+  },
+  "rust/gan-math-rs/rust-anything.json": {
+    "mtime": 1797645869.1915953,
+    "seen": 1797646179.8540587,
+    "ast_hash": "09f5c93663f106e17421491d9e05d171",
+    "semantic_hash": ""
+  },
+  "rust/gan-math-rs/src/js.rs": {
+    "mtime": 1797645840.033486,
+    "seen": 1797646179.8540597,
+    "ast_hash": "dce1884c46f8f71ba3614fef6d0d0d46",
+    "semantic_hash": ""
+  },
+  "rust/gan-math-rs/src/lib.rs": {
+    "mtime": 1797645840.0424857,
+    "seen": 1797646179.8540606,
+    "ast_hash": "c787f39e879bc213c3aafdc6e2d714e1",
+    "semantic_hash": ""
+  },
+  "rust/gan-math-rs/src/port.rs": {
+    "mtime": 1797646091.6054318,
+    "seen": 1797646179.8540616,
+    "ast_hash": "af7acd025cab18fcbdcff88698d4a857",
+    "semantic_hash": ""
+  },
+  "rust/gan-math-rs/src/pyconv.rs": {
+    "mtime": 1797645840.0304859,
+    "seen": 1797646179.8540623,
+    "ast_hash": "1742ea8314335900e70e3e977f7e91db",
+    "semantic_hash": ""
+  },
+  "rust/gan-math-rs/src/pynum.rs": {
+    "mtime": 1797645840.0354857,
+    "seen": 1797646179.854063,
+    "ast_hash": "9d0b50d19f65ec5de8a33443fc4894d4",
+    "semantic_hash": ""
+  },
+  "rust/gan-math-rs/README.md": {
+    "mtime": 1797645840.0139117,
+    "seen": 1797646179.8540769,
+    "ast_hash": "6eeb57ec2fdc62efdd3c8884bc4c06b6",
+    "semantic_hash": ""
+  },
+  "metadata_core.py": {
+    "mtime": 1797646814.716034,
+    "seen": 1797646820.2209764,
+    "ast_hash": "d419ab38533e23af879cf470a0e1a3ba",
+    "semantic_hash": ""
+  },
+  "pattern_math.py": {
+    "mtime": 1797646689.1425927,
+    "seen": 1797646820.2209816,
+    "ast_hash": "72e5851d19a9447deac9fd76f4da42c1",
+    "semantic_hash": ""
+  },
+  "rust/metadata-core-rs/Cargo.toml": {
+    "mtime": 1797646727.1469944,
+    "seen": 1797646820.221002,
+    "ast_hash": "66260c5412fb2263cb6304785aeb6820",
+    "semantic_hash": ""
+  },
+  "rust/metadata-core-rs/build.rs": {
+    "mtime": 1797646727.1475813,
+    "seen": 1797646820.2210038,
+    "ast_hash": "838d8b229154ea4c4883c59e9dfb03b3",
+    "semantic_hash": ""
+  },
+  "rust/metadata-core-rs/python/metadata_core_rs/__init__.py": {
+    "mtime": 1797646727.147301,
+    "seen": 1797646820.2210057,
+    "ast_hash": "97b58755f5339885399ac9a059d623b9",
+    "semantic_hash": ""
+  },
+  "rust/metadata-core-rs/recorded-from.json": {
+    "mtime": 1797646732.7277458,
+    "seen": 1797646820.2210073,
+    "ast_hash": "0830879a779f761c1a5e74d6fbfe86b5",
+    "semantic_hash": ""
+  },
+  "rust/metadata-core-rs/rust-anything.json": {
+    "mtime": 1797646727.147521,
+    "seen": 1797646820.2210093,
+    "ast_hash": "7ebd9b3a819b768ac67710f8c94fd545",
+    "semantic_hash": ""
+  },
+  "rust/metadata-core-rs/src/js.rs": {
+    "mtime": 1797646727.1657264,
+    "seen": 1797646820.2210107,
+    "ast_hash": "dce1884c46f8f71ba3614fef6d0d0d46",
+    "semantic_hash": ""
+  },
+  "rust/metadata-core-rs/src/lib.rs": {
+    "mtime": 1797646727.1717265,
+    "seen": 1797646820.221012,
+    "ast_hash": "8e5def5f1bbb8eb74c878c3623fc5288",
+    "semantic_hash": ""
+  },
+  "rust/metadata-core-rs/src/port.rs": {
+    "mtime": 1797646754.9138238,
+    "seen": 1797646820.2210135,
+    "ast_hash": "11605ce03a2dfc843312b33140898861",
+    "semantic_hash": ""
+  },
+  "rust/metadata-core-rs/src/pyconv.rs": {
+    "mtime": 1797646727.1637263,
+    "seen": 1797646820.221015,
+    "ast_hash": "1742ea8314335900e70e3e977f7e91db",
+    "semantic_hash": ""
+  },
+  "rust/metadata-core-rs/src/pynum.rs": {
+    "mtime": 1797646727.1677263,
+    "seen": 1797646820.2210166,
+    "ast_hash": "9d0b50d19f65ec5de8a33443fc4894d4",
+    "semantic_hash": ""
+  },
+  "rust/pattern-math-rs/Cargo.toml": {
+    "mtime": 1797646673.7575386,
+    "seen": 1797646820.221018,
+    "ast_hash": "446aa0830c8b33985bdc3c0788df30c1",
+    "semantic_hash": ""
+  },
+  "rust/pattern-math-rs/build.rs": {
+    "mtime": 1797646574.397319,
+    "seen": 1797646820.2210197,
+    "ast_hash": "838d8b229154ea4c4883c59e9dfb03b3",
+    "semantic_hash": ""
+  },
+  "rust/pattern-math-rs/python/pattern_math_rs/__init__.py": {
+    "mtime": 1797646673.7575386,
+    "seen": 1797646820.221021,
+    "ast_hash": "cb26a9e1fea23cad17ee678b86c6075f",
+    "semantic_hash": ""
+  },
+  "rust/pattern-math-rs/recorded-from.json": {
+    "mtime": 1797646579.526647,
+    "seen": 1797646820.2210224,
+    "ast_hash": "897d04b10cb22caec8c3a4ad1fda08c3",
+    "semantic_hash": ""
+  },
+  "rust/pattern-math-rs/rust-anything.json": {
+    "mtime": 1797646579.3433664,
+    "seen": 1797646820.2210238,
+    "ast_hash": "1f5603af810fe1eb1df348e66718853b",
+    "semantic_hash": ""
+  },
+  "rust/pattern-math-rs/src/js.rs": {
+    "mtime": 1797646673.7795386,
+    "seen": 1797646820.2210252,
+    "ast_hash": "dce1884c46f8f71ba3614fef6d0d0d46",
+    "semantic_hash": ""
+  },
+  "rust/pattern-math-rs/src/lib.rs": {
+    "mtime": 1797646673.7875388,
+    "seen": 1797646820.221027,
+    "ast_hash": "84a413fdf965b952d9085adab1c68134",
+    "semantic_hash": ""
+  },
+  "rust/pattern-math-rs/src/port.rs": {
+    "mtime": 1797646666.8465145,
+    "seen": 1797646820.221028,
+    "ast_hash": "255c811f8e3faf3bba7fa3a6807068f0",
+    "semantic_hash": ""
+  },
+  "rust/pattern-math-rs/src/pyconv.rs": {
+    "mtime": 1797646673.7765386,
+    "seen": 1797646820.22103,
+    "ast_hash": "1742ea8314335900e70e3e977f7e91db",
+    "semantic_hash": ""
+  },
+  "rust/pattern-math-rs/src/pynum.rs": {
+    "mtime": 1797646673.7825387,
+    "seen": 1797646820.2210314,
+    "ast_hash": "9d0b50d19f65ec5de8a33443fc4894d4",
+    "semantic_hash": ""
+  },
+  "rust/security-core-rs/Cargo.toml": {
+    "mtime": 1797646457.9107802,
+    "seen": 1797646820.2210326,
+    "ast_hash": "f6f5c90650d16a10b254be53e103d745",
+    "semantic_hash": ""
+  },
+  "rust/security-core-rs/build.rs": {
+    "mtime": 1797646421.9861143,
+    "seen": 1797646820.2210343,
+    "ast_hash": "838d8b229154ea4c4883c59e9dfb03b3",
+    "semantic_hash": ""
+  },
+  "rust/security-core-rs/python/security_core_rs/__init__.py": {
+    "mtime": 1797646421.9859447,
+    "seen": 1797646820.2210357,
+    "ast_hash": "c332e0d331682ec71a18e478f45b7c6f",
+    "semantic_hash": ""
+  },
+  "rust/security-core-rs/recorded-from.json": {
+    "mtime": 1797646437.651709,
+    "seen": 1797646820.2210376,
+    "ast_hash": "82281000f8f34946a5095af104608213",
+    "semantic_hash": ""
+  },
+  "rust/security-core-rs/rust-anything.json": {
+    "mtime": 1797646421.986077,
+    "seen": 1797646820.2210388,
+    "ast_hash": "017d27dac52bad4492b0d461ba8ac213",
+    "semantic_hash": ""
+  },
+  "rust/security-core-rs/src/js.rs": {
+    "mtime": 1797646422.005654,
+    "seen": 1797646820.22104,
+    "ast_hash": "dce1884c46f8f71ba3614fef6d0d0d46",
+    "semantic_hash": ""
+  },
+  "rust/security-core-rs/src/lib.rs": {
+    "mtime": 1797646422.0116541,
+    "seen": 1797646820.2210417,
+    "ast_hash": "2872931569e9036a8233af4b55f16e77",
+    "semantic_hash": ""
+  },
+  "rust/security-core-rs/src/port.rs": {
+    "mtime": 1797646530.8480365,
+    "seen": 1797646820.2210429,
+    "ast_hash": "e7a41fadd2a78306053c484cfbd585d0",
+    "semantic_hash": ""
+  },
+  "rust/security-core-rs/src/pyconv.rs": {
+    "mtime": 1797646422.002654,
+    "seen": 1797646820.2210443,
+    "ast_hash": "1742ea8314335900e70e3e977f7e91db",
+    "semantic_hash": ""
+  },
+  "rust/security-core-rs/src/pynum.rs": {
+    "mtime": 1797646422.006654,
+    "seen": 1797646820.2210457,
+    "ast_hash": "9d0b50d19f65ec5de8a33443fc4894d4",
+    "semantic_hash": ""
+  },
+  "security_core.py": {
+    "mtime": 1797646557.9141316,
+    "seen": 1797646820.221049,
+    "ast_hash": "d2cbb181b8be15131b2e9bee562229b6",
+    "semantic_hash": ""
+  },
+  "rust/metadata-core-rs/README.md": {
+    "mtime": 1797646727.1474571,
+    "seen": 1797646820.2210772,
+    "ast_hash": "d1bb0f2592a7be18a23c0adc46370e3e",
+    "semantic_hash": ""
+  },
+  "rust/pattern-math-rs/README.md": {
+    "mtime": 1797646574.3970928,
+    "seen": 1797646820.2210793,
+    "ast_hash": "366fc795ee8953054dc9b8221f67c5b3",
+    "semantic_hash": ""
+  },
+  "rust/security-core-rs/README.md": {
+    "mtime": 1797646421.9860365,
+    "seen": 1797646820.2210808,
+    "ast_hash": "b29edc766e8d7520fd71d82f2f791681",
+    "semantic_hash": ""
+  },
+  "frontend/package-lock.json": {
+    "mtime": 1797646115.9374409,
+    "seen": 1797646179.854079,
+    "ast_hash": "ee160e6dfb049605e7db95c90fd68903",
+    "semantic_hash": ""
+  }
+}

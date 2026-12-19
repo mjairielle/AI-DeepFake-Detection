@@ -67,19 +67,9 @@ def client():
 # --- Models ---
 
 def test_config_from_json_preserves_globals_and_tuple():
-    cfg = DeepfakeDetectionConfig(
-        max_file_size_mb=123,
-        gpu_acceleration=False,
-        batch_processing=False,
-        max_concurrent_analyses=8,
-        log_level="DEBUG",
-    )
+    cfg = DeepfakeDetectionConfig(max_file_size_mb=123)
     restored = DeepfakeDetectionConfig.from_json(cfg.to_json())
     assert restored.max_file_size_mb == 123
-    assert restored.gpu_acceleration is False
-    assert restored.batch_processing is False
-    assert restored.max_concurrent_analyses == 8
-    assert restored.log_level == "DEBUG"
     assert isinstance(restored.gan.edge_response_sharpness_range, tuple)
 
 
@@ -261,11 +251,11 @@ def test_file_sanitizer_magic_bytes_and_decompression_bomb(tmp_path):
     ok, msg = fs.validate(str(tmp_path / "missing.jpg"), "missing.jpg")
     assert not ok
 
-    # Script hidden past 1MB offset detected
-    polyglot = tmp_path / "poly.jpg"
-    polyglot.write_bytes(b"\xff\xd8\xff\xe0" + b"\x00" * (1024 * 1024 + 100) + b"<script>alert(1)</script>" + b"\x00" * 2048)
-    ok, _ = fs.validate(str(polyglot), "poly.jpg")
-    assert not ok
+    # Legitimate binary MP4 containing random bytes '<%=' is NOT falsely rejected
+    mp4_with_bytes = tmp_path / "video.mp4"
+    mp4_with_bytes.write_bytes(b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 100 + b"<%=" + b"\x00" * 100)
+    ok, msg = fs.validate(str(mp4_with_bytes), "video.mp4")
+    assert ok, msg
 
 
 def test_input_validator_and_feedback_guard_and_hmac_env(monkeypatch):
@@ -370,11 +360,125 @@ def test_api_config_validation_and_global_update(client):
                 environ_base={"REMOTE_ADDR": "10.8.0.6"})
     assert api_mod.detector.config.scoring.__doc__ == orig_doc
 
-    # Global setting max_file_size_mb can be updated
+    # Global setting max_file_size_mb can be updated and syncs sanitizer + Flask limit
     r_glob = client.post("/api/config", json={"max_file_size_mb": 250},
                          environ_base={"REMOTE_ADDR": "10.8.0.7"})
     assert r_glob.status_code == 200
     assert r_glob.get_json()["config"]["max_file_size_mb"] == 250
+    assert sec_mod.file_sanitizer.max_size_bytes == 250 * 1024 * 1024
+    assert api_mod.app.config["MAX_CONTENT_LENGTH"] == 250 * 1024 * 1024
+
+    # Partial mutation rollback: invalid second key leaves earlier valid key untouched
+    orig_auth = api_mod.detector.config.scoring.authentic_max_score
+    r_bad = client.post(
+        "/api/config",
+        json={"scoring": {"authentic_max_score": 0.11}, "temporal": {"analysis_fps": 0}},
+        environ_base={"REMOTE_ADDR": "10.8.2.1"},
+    )
+    assert r_bad.status_code == 400
+    assert api_mod.detector.config.scoring.authentic_max_score == orig_auth
+
+
+def test_api_config_requires_admin_key_when_set(client, monkeypatch):
+    monkeypatch.setenv("ADMIN_API_KEY", "super-secret-key")
+    r_no_key = client.post(
+        "/api/config",
+        json={"max_file_size_mb": 100},
+        environ_base={"REMOTE_ADDR": "10.8.2.2"},
+    )
+    assert r_no_key.status_code == 403
+
+    r_wrong = client.post(
+        "/api/config",
+        json={"max_file_size_mb": 100},
+        headers={"X-Admin-Key": "wrong"},
+        environ_base={"REMOTE_ADDR": "10.8.2.3"},
+    )
+    assert r_wrong.status_code == 403
+
+    r_ok = client.post(
+        "/api/config",
+        json={"max_file_size_mb": 100},
+        headers={"X-Admin-Key": "super-secret-key"},
+        environ_base={"REMOTE_ADDR": "10.8.2.4"},
+    )
+    assert r_ok.status_code == 200
+    assert r_ok.get_json()["config"]["max_file_size_mb"] == 100
+
+
+def test_extract_frames_downscales_large_frames(tmp_path):
+    vid_path = str(tmp_path / "big.avi")
+    writer = cv2.VideoWriter(vid_path, cv2.VideoWriter_fourcc(*"MJPG"), 10.0, (160, 120))
+    assert writer.isOpened()
+    for _ in range(5):
+        writer.write(np.zeros((120, 160, 3), dtype=np.uint8))
+    writer.release()
+
+    frames = extract_frames(vid_path, fps=10, max_dim=64)
+    assert len(frames) > 0
+    assert max(frames[0].shape[:2]) == 64
+
+
+def test_classifier_concurrent_train_and_predict(isolated_db):
+    import threading
+    _, tmp_path = isolated_db
+    store = FeedbackStore()
+    clf = AdaptiveClassifier(model_path=str(tmp_path / "race.pkl"))
+    clf.MIN_SAMPLES_TO_TRAIN = 4
+
+    for i in range(4):
+        store.add(FeedbackRecord(f"a{i}", "h", "image", "s", "authentic", {"m1": 0.1, "m2": 0.2}, []))
+        store.add(FeedbackRecord(f"f{i}", "h", "image", "s", "deepfake", {"m1": 0.9, "m2": 0.8}, []))
+    clf.train(store)
+
+    errors = []
+
+    def trainer():
+        try:
+            for k in range(3):
+                store.add(FeedbackRecord(f"x{k}", "h", "audio", "s", "deepfake", {"m1": 0.8, "m3": 0.9}, []))
+                clf.train(store)
+        except Exception as e:
+            errors.append(e)
+
+    def predictor():
+        try:
+            for _ in range(25):
+                clf.predict({"m1": 0.7, "m2": 0.6})
+        except Exception as e:
+            errors.append(e)
+
+    t1 = threading.Thread(target=trainer)
+    t2 = threading.Thread(target=predictor)
+    t1.start()
+    t2.start()
+    t1.join()
+    t2.join()
+    assert not errors
+
+
+def test_rate_limiter_debit_enforces_batch_cost():
+    rl = sec_mod.RateLimiter()
+    ok, _ = rl.check("10.9.9.1", "analyze")
+    assert ok
+    rl.debit("10.9.9.1", "analyze", 15)
+    ok_after, _ = rl.check("10.9.9.1", "analyze")
+    assert not ok_after
+
+
+def test_submit_feedback_atomic_rollback(isolated_db, monkeypatch):
+    le = LearningEngine()
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("pattern write failed")
+
+    monkeypatch.setattr(le.pattern_memory, "add_pattern", boom)
+    with pytest.raises(RuntimeError):
+        le.submit_feedback("rec_fail", "h1", "image", "authentic", "deepfake", {"m1": 0.9}, [])
+
+    assert le.feedback_store.count == 0
+    assert le.pattern_memory.count == 0
+    assert le.thresholds.summary == {}
 
 
 def test_api_batch_returns_total_time_and_enforces_limit(client):

@@ -12,6 +12,7 @@ from PIL import Image
 from PIL.ExifTags import TAGS
 
 from models import MetadataForensicsParams
+import metadata_core
 
 logger = logging.getLogger("deepfake_engine")
 
@@ -77,49 +78,7 @@ class MetadataAnalyzer:
         try:
             with open(path, "rb") as f:
                 data = f.read()
-
-            # Walk top-level JPEG markers so embedded EXIF/COM thumbnails don't cause false positives
-            if len(data) < 4 or data[:2] != b"\xff\xd8":
-                return 0.0, []
-
-            pos = 2
-            dqt_count = 0
-            eoi_pos = None
-            n = len(data)
-            while pos + 1 < n:
-                if data[pos] != 0xFF:
-                    pos += 1
-                    continue
-                while pos < n and data[pos] == 0xFF:
-                    pos += 1
-                if pos >= n:
-                    break
-                marker = data[pos]
-                pos += 1
-                if marker == 0xD9:  # EOI
-                    eoi_pos = pos
-                    break
-                if marker == 0xDA:  # SOS — compressed scan data follows until EOI
-                    eoi_idx = data.find(b"\xff\xd9", pos)
-                    eoi_pos = (eoi_idx + 2) if eoi_idx != -1 else n
-                    break
-                if marker in (0x00, 0x01) or (0xD0 <= marker <= 0xD8):
-                    continue
-                if pos + 2 > n:
-                    break
-                seg_len = int.from_bytes(data[pos:pos + 2], "big")
-                if seg_len < 2:
-                    break
-                if marker == 0xDB:  # DQT
-                    dqt_count += 1
-                pos += seg_len
-
-            # Another JPEG SOI after EOI indicates concatenated/appended JPEG stream
-            if eoi_pos is not None and b"\xff\xd8" in data[eoi_pos:]:
-                return 0.6, ["multiple_jpeg_headers"]
-            if self.p.quantization_table_analysis and dqt_count > 2:
-                return 0.5, ["multiple_quantization_tables"]
-            return 0.0, []
+            return metadata_core.analyze_jpeg_structure(data, self.p.quantization_table_analysis)
         except Exception:
             return 0.0, ["jpeg_analysis_error"]
 
@@ -133,20 +92,7 @@ class MetadataAnalyzer:
                 if file_size > chunk_size:
                     f.seek(max(chunk_size, file_size - chunk_size))
                     tail = f.read(chunk_size)
-            text = (head + b"\n" + tail).decode("utf-8", errors="ignore").lower()
-
-            for sig in self.p.known_signatures:
-                # 'rvc' is an audio tool; do not match against image files where random bytes mimic it
-                if sig == "rvc" and not path.lower().endswith(('.wav', '.mp3', '.flac', '.ogg', '.aac', '.m4a')):
-                    continue
-                readable = sig.replace("_", " ").replace("-", " ")
-                if len(sig) <= 4:
-                    import re
-                    if re.search(r'(?:^|[\s"\'<>{}\[\]=:])' + re.escape(sig) + r'(?:$|[\s"\'<>{}\[\]=:])', text):
-                        return 0.85, [f"ai_signature_found: {sig}"]
-                else:
-                    if readable in text or sig in text:
-                        return 0.85, [f"ai_signature_found: {sig}"]
-            return 0.0, []
+            is_audio = path.lower().endswith(('.wav', '.mp3', '.flac', '.ogg', '.aac', '.m4a'))
+            return metadata_core.scan_ai_signatures(head + b"\n" + tail, is_audio, self.p.known_signatures)
         except Exception:
             return 0.0, []

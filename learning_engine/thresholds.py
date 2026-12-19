@@ -1,14 +1,11 @@
 """
 Adaptive Thresholds — Auto-tune from feedback statistics
 """
-import os
-import json
 import threading
-from typing import Dict
+from typing import Dict, Optional
 
 import numpy as np
 
-from learning_engine.config import DATA_DIR
 from learning_engine.feedback import FeedbackRecord
 
 
@@ -18,7 +15,7 @@ class AdaptiveThresholds:
     and nudges thresholds toward the optimal decision boundary via DB.
     """
 
-    def __init__(self, path: str = None):
+    def __init__(self):
         from learning_engine.db import SessionLocal
         self.Session = SessionLocal
         self._lock = threading.Lock()
@@ -34,61 +31,53 @@ class AdaptiveThresholds:
                     result[s.module_name] = s.adjustment
         return result
 
-    @property
-    def stats(self) -> Dict[str, Dict]:
-        from learning_engine.db import ThresholdStatsDB
-        result = {}
-        with self.Session() as db:
-            stats = db.query(ThresholdStatsDB).all()
-            for s in stats:
-                result[s.module_name] = {
-                    "auth_scores": s.auth_scores,
-                    "fake_scores": s.fake_scores
-                }
-        return result
-
-    def update_from_feedback(self, feedback: FeedbackRecord):
+    def update_from_feedback(self, feedback: FeedbackRecord, db=None):
         """Incorporate one feedback record into threshold statistics."""
         from learning_engine.db import ThresholdStatsDB
         is_fake = feedback.corrected_verdict == "deepfake"
 
-        with self._lock:
-            with self.Session() as db:
-                for module, score in feedback.module_scores.items():
-                    stat_record = db.query(ThresholdStatsDB).filter_by(module_name=module).first()
-                    if not stat_record:
-                        stat_record = ThresholdStatsDB(module_name=module)
-                        stat_record.auth_scores = []
-                        stat_record.fake_scores = []
-                        db.add(stat_record)
-                        
-                    if is_fake:
-                        f_scores = stat_record.fake_scores
-                        f_scores.append(score)
-                        stat_record.fake_scores = f_scores[-499:]
+        def _apply_updates(session):
+            for module, score in feedback.module_scores.items():
+                stat_record = session.query(ThresholdStatsDB).filter_by(module_name=module).first()
+                if not stat_record:
+                    stat_record = ThresholdStatsDB(module_name=module)
+                    stat_record.auth_scores = []
+                    stat_record.fake_scores = []
+                    session.add(stat_record)
+
+                if is_fake:
+                    f_scores = stat_record.fake_scores
+                    f_scores.append(score)
+                    stat_record.fake_scores = f_scores[-499:]
+                else:
+                    a_scores = stat_record.auth_scores
+                    a_scores.append(score)
+                    stat_record.auth_scores = a_scores[-499:]
+
+                # Recompute adjustment for this module only when deepfake scores exceed authentic scores
+                a_s = stat_record.auth_scores
+                f_s = stat_record.fake_scores
+                if len(a_s) >= 3 and len(f_s) >= 3:
+                    auth_mean = float(np.mean(a_s))
+                    fake_mean = float(np.mean(f_s))
+                    if fake_mean > auth_mean:
+                        stat_record.adjustment = float((auth_mean + fake_mean) / 2)
                     else:
-                        a_scores = stat_record.auth_scores
-                        a_scores.append(score)
-                        stat_record.auth_scores = a_scores[-499:]
+                        stat_record.adjustment = 0.0
 
-                    # Recompute adjustment for this module only when deepfake scores exceed authentic scores
-                    a_s = stat_record.auth_scores
-                    f_s = stat_record.fake_scores
-                    if len(a_s) >= 3 and len(f_s) >= 3:
-                        auth_mean = float(np.mean(a_s))
-                        fake_mean = float(np.mean(f_s))
-                        if fake_mean > auth_mean:
-                            midpoint = float((auth_mean + fake_mean) / 2)
-                            stat_record.adjustment = midpoint
-                        else:
-                            stat_record.adjustment = 0.0
-                
-                db.commit()
+        with self._lock:
+            if db is not None:
+                _apply_updates(db)
+            else:
+                with self.Session() as session:
+                    _apply_updates(session)
+                    session.commit()
 
-    def apply(self, module_scores: Dict[str, float]) -> Dict[str, float]:
+    def apply(self, module_scores: Dict[str, float],
+              adjustments: Optional[Dict[str, float]] = None) -> Dict[str, float]:
         """Apply learned adjustments to raw module scores."""
         adjusted = {}
-        current_adj = self.adjustments
+        current_adj = self.adjustments if adjustments is None else adjustments
         for module, raw_score in module_scores.items():
             if module in current_adj:
                 mid = current_adj[module]

@@ -36,3 +36,12 @@ learning_data/*
 # Local scratch
 test_synth.jpg
 *.log
+
+# Frontend & Rust build artifacts
+frontend/node_modules/
+static/dist/
+rust/*/target/
+rust/*/python/*/*.so
+rust/*/python/*/*.pyd
+rust/*/python/*/*.dylib
+*.cpython-*.so

@@ -18,8 +18,8 @@ This is a **research / demo tool**, not a certified forensic product. Verdicts a
 
 | Layer | Tech |
 | --- | --- |
-| API & UI | Flask, Flask-CORS, static HTML/CSS |
-| Vision / audio | OpenCV, NumPy, SciPy, Pillow, librosa |
+| API & UI | Flask, Flask-CORS, TypeScript (Vite), HTML/CSS |
+| Vision / audio | OpenCV, NumPy, SciPy, Pillow, librosa, Rust (`rustfft` via PyO3) |
 | Learning | scikit-learn, SQLite (SQLAlchemy) |
 | Tests | pytest |
 
@@ -59,6 +59,10 @@ python -m venv .venv
 source .venv/bin/activate
 
 pip install -r requirements.txt
+# Build TypeScript frontend (outputs static/dist/app.js)
+cd frontend && npm install && npm run build && cd ..
+# Optional: build Rust PyO3 extensions (falls back to Python if skipped)
+for crate in rust/gan-math-rs rust/security-core-rs rust/pattern-math-rs rust/metadata-core-rs; do rust-anything build "$crate"; done
 python main.py
 ```
 

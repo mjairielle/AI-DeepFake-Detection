@@ -153,6 +153,28 @@ class TestAudioAnalyzer:
             assert score == 0.0
             assert "librosa_not_available" in flags
 
+    def test_audio_real_signal_and_rolloff_param(self, tmp_path):
+        """Exercise full AudioAnalyzer spectral/pitch/MFCC/ZCR/HNR path on a real WAV."""
+        import wave
+        wav_path = tmp_path / "tone.wav"
+        sr = 16000
+        t = np.linspace(0, 2.0, sr * 2, endpoint=False)
+        sig = (0.5 * np.sin(2 * np.pi * (220 + 180 * t) * t) * 32767).astype(np.int16)
+        with wave.open(str(wav_path), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sr)
+            wf.writeframes(sig.tobytes())
+
+        overall, sub_scores, flags = self.analyzer.analyze_detailed(str(wav_path))
+        assert 0.0 <= overall <= 1.0
+        for key in ("spectral_analysis", "prosody_analysis", "voice_clone_detect"):
+            assert 0.0 <= sub_scores[key] <= 1.0
+
+        low_rolloff = AudioAnalyzer(AudioAnalysisParams(spectral_rolloff_threshold=0.25))
+        _, sub_low, _ = low_rolloff.analyze_detailed(str(wav_path))
+        assert sub_low["spectral_analysis"] != sub_scores["spectral_analysis"]
+
 
 # ---------------------------------------------------------------------------
 #  4. GAN Artifact Analyzer
@@ -185,7 +207,7 @@ class TestGANArtifactAnalyzer:
         assert 0.0 <= score <= 1.0
 
     def test_checkerboard_detection(self):
-        """A checkerboard pattern should potentially trigger detection."""
+        """A checkerboard pattern should trigger detection."""
         img = np.zeros((64, 64), dtype=np.uint8)
         for i in range(0, 64, 8):
             for j in range(0, 64, 8):
@@ -194,6 +216,17 @@ class TestGANArtifactAnalyzer:
         bgr = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
         score, flags = self.analyzer.analyze_image(bgr)
         assert isinstance(score, float)
+        assert "checkerboard_pattern" in flags
+
+    def test_edge_sharpness_honors_custom_range(self):
+        """Custom edge_response_sharpness_range is used directly without hidden clamping."""
+        # An image with sparse edges (~0.05 edge ratio) should be too soft when lo=0.20
+        gray = np.full((100, 100), 120, dtype=np.float64)
+        gray[:, 50:] = 200
+        custom = GANArtifactAnalyzer(GANArtifactParams(edge_response_sharpness_range=(0.20, 0.80)))
+        score, flags = custom._edge_sharpness(gray)
+        assert "edges_too_soft" in flags
+        assert score > 0.0
 
     def test_all_checks_enabled(self):
         """Verify all optional checks run when enabled."""

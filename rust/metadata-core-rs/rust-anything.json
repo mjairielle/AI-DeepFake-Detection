@@ -1,0 +1,66 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/jai/Documents/GitHub/AI-DeepFake-Detection",
+  "unit": "metadata_core.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "metadata-core-rs",
+  "exports": [
+    {
+      "name": "analyze_jpeg_structure",
+      "file": "metadata_core.py",
+      "line": 6,
+      "params": [
+        {
+          "name": "data",
+          "ts_type": "pybytes",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "check_quant_tables",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Tuple",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "scan_ai_signatures",
+      "file": "metadata_core.py",
+      "line": 49,
+      "params": [
+        {
+          "name": "blob",
+          "ts_type": "pybytes",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "is_audio",
+          "ts_type": "boolean",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "known_signatures",
+          "ts_type": "string[]",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "Tuple",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": []
+}

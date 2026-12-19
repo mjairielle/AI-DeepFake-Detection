@@ -1,0 +1,232 @@
+{"fn": "check_filename_and_extension", "args": ["  padded  😀"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["Hello World"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["﻿bomns:key.path"], "ok": {"$tuple": [false, "Dangerous filename pattern: [<>:\\\"|?*]"]}}
+{"fn": "check_filename_and_extension", "args": ["ns:key.path"], "ok": {"$tuple": [false, "Dangerous filename pattern: [<>:\\\"|?*]"]}}
+{"fn": "check_filename_and_extension", "args": ["İstanbul"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": [":"], "ok": {"$tuple": [false, "Dangerous filename pattern: [<>:\\\"|?*]"]}}
+{"fn": "check_filename_and_extension", "args": ["ünïcödé"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["line1\nline2"], "ok": {"$tuple": [false, "Dangerous filename pattern: [\\x00-\\x1f]"]}}
+{"fn": "check_filename_and_extension", "args": ["straße"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["emoji 👍🏽 mix"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["日本語のテキスト"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["a..b"], "ok": {"$tuple": [false, "Dangerous filename pattern: \\.\\."]}}
+{"fn": "check_filename_and_extension", "args": ["a:b:c"], "ok": {"$tuple": [false, "Dangerous filename pattern: [<>:\\\"|?*]"]}}
+{"fn": "check_filename_and_extension", "args": ["  padded  line1\nline2"], "ok": {"$tuple": [false, "Dangerous filename pattern: [\\x00-\\x1f]"]}}
+{"fn": "check_filename_and_extension", "args": ["  padded  "], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["key_name-1"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["a.b.c"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["src/a/b.ts"], "ok": {"$tuple": [false, "Dangerous filename pattern: [/\\\\]"]}}
+{"fn": "check_filename_and_extension", "args": ["ΣΊΣΥΦΟΣ"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["a"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["hello world"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["a😀b😀c"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["ns:key.pathHello World"], "ok": {"$tuple": [false, "Dangerous filename pattern: [<>:\\\"|?*]"]}}
+{"fn": "check_filename_and_extension", "args": ["hello"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["ab"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["key_name-1HELLO"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["HELLO"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["😀"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["a😀b😀ca"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["a😀b😀cHELLO"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["héllo wörld"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["👍🏽 thumbs"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["日本語"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": [""], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["é"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["ılık ırmak"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["👨‍👩‍👧 family"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["a b"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["a😀b"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["﻿bom"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["a²b x½ y①"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["aⅠb Ⅻ"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["a𐐀b 𝐀bc"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["कि ٣٤"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["Iı İi"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["K K k"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["ſ s S"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["x‍y 👨‍👩‍👧"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["a b c　d"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["١٢٣ ٤٥"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["𝟘𝟙 ²³"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["snake_case foo-bar o'neil"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["ǅungla Ǆ"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["one\r\ntwo threefour"], "ok": {"$tuple": [false, "Dangerous filename pattern: [\\x00-\\x1f]"]}}
+{"fn": "check_filename_and_extension", "args": ["café café"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["ΣΑΣ σας ς"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "{name} has {count} items"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [203, 12, 160, 15, 107]}, "﻿bom"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [64]}, "straße"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [14, 115, 143, 196, 247]}, "abc"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": []}, "﻿bomtab\tseparated"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [90, 202]}, "é"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": []}, "a.b.c"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [123, 103]}, "İstanbul"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [172, 163, 38, 225]}, "abc"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [147, 105]}, "é"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [178]}, "Hello World"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [248]}, "a:b:c"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [211, 196, 126, 195]}, "ns:key.path"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [176]}, "line1\nline2"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [99, 239, 225, 145]}, "hello"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [126]}, "hello world"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [130, 74, 26, 251, 63]}, ".leadinga:b:c"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [211, 53, 209, 252, 137]}, ".leadingHello World"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [51, 177]}, "straßeünïcödé"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": []}, ""], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [112]}, "Hello World"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [111, 96, 15, 215]}, "ns:key.pathabc"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [252, 184]}, "ünïcödé"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [37, 87, 72]}, "abc"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [138]}, "a:b:c"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": []}, "hello"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [233, 91, 205, 65, 96]}, "src/a/b.ts"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [144]}, "a😀b😀c"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [90]}, ":"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [141, 54, 235, 248, 198]}, "é"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": []}, "{name} has {count} items"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [0]}, "{name} has {count} items"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [0, 1, 255]}, "{name} has {count} items"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [104, 101, 108, 108, 111]}, "{name} has {count} items"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "héllo wörld"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "👍🏽 thumbs"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "日本語"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, ""], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "é"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "İstanbul"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "straße"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "ılık ırmak"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "👨‍👩‍👧 family"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "a b"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "ΣΊΣΥΦΟΣ"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "a😀b"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "﻿bom"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "a²b x½ y①"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "aⅠb Ⅻ"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "a𐐀b 𝐀bc"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "कि ٣٤"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "Iı İi"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "K K k"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "ſ s S"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "x‍y 👨‍👩‍👧"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "a b c　d"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "١٢٣ ٤٥"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "𝟘𝟙 ²³"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "snake_case foo-bar o'neil"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "ǅungla Ǆ"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "one\r\ntwo threefour"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "café café"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [38, 2, 227]}, "ΣΑΣ σας ς"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "validate_feedback_payload", "args": [["a", 1]], "ok": {"$tuple": [false, {}, "Request body must be a JSON object"]}}
+{"fn": "validate_feedback_payload", "args": [true], "ok": {"$tuple": [false, {}, "Request body must be a JSON object"]}}
+{"fn": "validate_feedback_payload", "args": [0], "ok": {"$tuple": [false, {}, "Request body must be a JSON object"]}}
+{"fn": "validate_feedback_payload", "args": [{"a": "b"}], "ok": {"$tuple": [false, {}, "Unknown fields: ['a']"]}}
+{"fn": "validate_feedback_payload", "args": [{"a": {"b": "c"}}], "ok": {"$tuple": [false, {}, "Unknown fields: ['a']"]}}
+{"fn": "validate_feedback_payload", "args": ["x"], "ok": {"$tuple": [false, {}, "Request body must be a JSON object"]}}
+{"fn": "validate_feedback_payload", "args": [null], "ok": {"$tuple": [false, {}, "Request body must be a JSON object"]}}
+{"fn": "validate_feedback_payload", "args": [{}], "ok": {"$tuple": [false, {}, "Missing required fields: ['file_hash', 'original_verdict', 'corrected_verdict', 'module_scores']"]}}
+{"fn": "validate_feedback_payload", "args": [[]], "ok": {"$tuple": [false, {}, "Request body must be a JSON object"]}}
+{"fn": "validate_feedback_payload", "args": [{"zebra": 1, "apple": 2, "10": 3, "2": 4, "é": 5, "Apple": 6}], "ok": {"$tuple": [false, {}, "Unknown fields: ['10', '2', 'Apple', 'apple', 'zebra', 'é']"]}}
+{"fn": "validate_feedback_payload", "args": [{"n": 9007199254740993, "f": 1e+21, "t": 0.1, "neg": -7}], "ok": {"$tuple": [false, {}, "Unknown fields: ['f', 'n', 'neg', 't']"]}}
+{"fn": "validate_feedback_payload", "args": [[3, 1, 2]], "ok": {"$tuple": [false, {}, "Request body must be a JSON object"]}}
+{"fn": "check_filename_and_extension", "args": ["photo.jpg"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["photo.com.jpg"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["img.php.jpg"], "ok": {"$tuple": [false, "Blocked extension in filename: .php"]}}
+{"fn": "check_filename_and_extension", "args": ["malware.exe"], "ok": {"$tuple": [false, "Blocked file extension: .exe"]}}
+{"fn": "check_filename_and_extension", "args": ["a/../b.jpg"], "ok": {"$tuple": [false, "Dangerous filename pattern: \\.\\."]}}
+{"fn": "check_filename_and_extension", "args": ["dir/file.png"], "ok": {"$tuple": [false, "Dangerous filename pattern: [/\\\\]"]}}
+{"fn": "check_filename_and_extension", "args": ["CON.jpg"], "ok": {"$tuple": [false, "Dangerous filename pattern: ^(CON|PRN|AUX|NUL|COM\\d|LPT\\d)(\\.|$)"]}}
+{"fn": "check_filename_and_extension", "args": ["nul"], "ok": {"$tuple": [false, "Dangerous filename pattern: ^(CON|PRN|AUX|NUL|COM\\d|LPT\\d)(\\.|$)"]}}
+{"fn": "check_filename_and_extension", "args": ["lpt1.png"], "ok": {"$tuple": [false, "Dangerous filename pattern: ^(CON|PRN|AUX|NUL|COM\\d|LPT\\d)(\\.|$)"]}}
+{"fn": "check_filename_and_extension", "args": ["COM2"], "ok": {"$tuple": [false, "Dangerous filename pattern: ^(CON|PRN|AUX|NUL|COM\\d|LPT\\d)(\\.|$)"]}}
+{"fn": "check_filename_and_extension", "args": ["bad<name>.jpg"], "ok": {"$tuple": [false, "Dangerous filename pattern: [<>:\\\"|?*]"]}}
+{"fn": "check_filename_and_extension", "args": ["ctrl\u0007.jpg"], "ok": {"$tuple": [false, "Dangerous filename pattern: [\\x00-\\x1f]"]}}
+{"fn": "check_filename_and_extension", "args": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.jpg"], "ok": {"$tuple": [false, "Filename too long (max 255 chars)"]}}
+{"fn": "check_filename_and_extension", "args": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.jpg"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": [".jpg"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["noext"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["clip.MP4"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["voice.WAV"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["test.py.mp4"], "ok": {"$tuple": [false, "Blocked extension in filename: .py"]}}
+{"fn": "check_filename_and_extension", "args": ["my.tar.gz.jpg"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["safe.Name_1-2.webp"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [255, 216, 255, 224, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.jpg"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [255, 216, 255, 224, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.jpeg"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [110, 111, 116, 95, 97, 95, 106, 112, 101, 103, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.jpg"], "ok": {"$tuple": [false, "File content does not match .jpg format (possible disguised file)"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.png"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.webp"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [82, 73, 70, 70, 0, 0, 0, 0, 87, 65, 86, 69, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.webp"], "ok": {"$tuple": [false, "File content does not match .webp format (possible disguised file)"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [82, 73, 70, 70, 0, 0, 0, 0, 87, 65, 86, 69, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.wav"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [82, 73, 70, 70, 0, 0, 0, 0, 65, 86, 73, 32, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.avi"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [66, 77, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.bmp"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [73, 73, 42, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.tiff"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [77, 77, 0, 42, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.tiff"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.mp4"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [0, 0, 0, 24, 109, 111, 111, 118, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.mov"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [0, 0, 0, 24, 102, 116, 121, 112, 77, 52, 65, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.m4a"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [0, 0, 0, 24, 78, 79, 80, 69, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.mp4"], "ok": {"$tuple": [false, "File content does not match .mp4 format (possible disguised file)"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [26, 69, 223, 163, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.mkv"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [26, 69, 223, 163, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.webm"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [73, 68, 51, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.mp3"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [255, 251, 144, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.mp3"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [102, 76, 97, 67, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.flac"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [79, 103, 103, 83, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.ogg"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [255, 241, 80, 128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.aac"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [77, 90, 144, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.bin"], "ok": {"$tuple": [false, "File is a Windows executable (PE format)"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [127, 69, 76, 70, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "a.bin"], "ok": {"$tuple": [false, "File is a Linux executable (ELF format)"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [104, 101, 108, 108, 111, 32, 119, 111, 114, 108, 100]}, "a.bin"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [255, 216]}, "a.jpg"], "ok": {"$tuple": [false, "File content does not match .jpg format (possible disguised file)"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [true, {"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "manipulation_type": "face_swap", "module_scores": {"facial_analysis": 0.612346, "gan_artifacts": {"$float": "0.0"}}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"]}, "ok"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}}], "ok": {"$tuple": [true, {"file_hash": "abc123", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.612346, "gan_artifacts": {"$float": "0.0"}}, "flags": []}, "ok"]}}
+{"fn": "validate_feedback_payload", "args": ["not a dict"], "ok": {"$tuple": [false, {}, "Request body must be a JSON object"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap", "extra": 1}], "ok": {"$tuple": [false, {}, "Unknown fields: ['extra']"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap", "z_extra": 1, "a_extra": 2}], "ok": {"$tuple": [false, {}, "Unknown fields: ['a_extra', 'z_extra']"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Missing required fields: ['module_scores']"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Field 'file_hash' cannot be empty"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "   ", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Field 'file_hash' cannot be empty"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "a\u0000b", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Null bytes in field 'file_hash'"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Field 'file_hash' exceeds max length 128"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "<script>alert(1)</script>", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Potential injection in 'file_hash'"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "SELECT * FROM users", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Potential injection in 'file_hash'"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "ok; ls", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Potential injection in 'file_hash'"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "$(whoami)", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Potential injection in 'file_hash'"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "{{7*7}}", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Potential injection in 'file_hash'"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "__proto__", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Potential injection in 'file_hash'"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "pdf", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Invalid value for 'media_type'. Allowed: audio, image, unknown, video"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "suspicious", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Invalid value for 'corrected_verdict'. Allowed: authentic, deepfake"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "bogus", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Invalid value for 'original_verdict'. Allowed: authentic, deepfake, error, inconclusive, suspicious"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "bogus"}], "ok": {"$tuple": [false, {}, "Invalid value for 'manipulation_type'. Allowed: attribute_editing, background_manipulation, face_reenactment, face_swap, full_synthesis, lip_sync, text_to_speech, unknown, voice_clone"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "module_scores cannot be empty"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"a": true}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Module score 'a' must be a number, not boolean"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"a": 1.5}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Module score 'a' must be between 0.0 and 1.0"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"a": -0.1}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Module score 'a' must be between 0.0 and 1.0"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"a": "0.5"}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [true, {"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "manipulation_type": "face_swap", "module_scores": {"a": 0.5}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"]}, "ok"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"a": "nope"}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Module score 'a' must be a number"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"1bad": 0.5}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Module key contains invalid characters: 1bad"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"m0": 0.5, "m1": 0.5, "m2": 0.5, "m3": 0.5, "m4": 0.5, "m5": 0.5, "m6": 0.5, "m7": 0.5, "m8": 0.5, "m9": 0.5, "m10": 0.5, "m11": 0.5, "m12": 0.5, "m13": 0.5, "m14": 0.5, "m15": 0.5, "m16": 0.5, "m17": 0.5, "m18": 0.5, "m19": 0.5, "m20": 0.5}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Too many module score entries (max 20)"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": "not-a-list", "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "flags must be a list"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok", "ok"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Too many flags (max 50)"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": [123], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Each flag must be a string"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Flag too long: aaaaaaaaaaaaaaaaaaaa..."]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["<script>alert(1)</script>"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Flag contains invalid characters: <script>alert(1)</sc..."]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "a\u0007b", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [true, {"file_hash": "ab", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "manipulation_type": "face_swap", "module_scores": {"facial_analysis": 0.612346, "gan_artifacts": {"$float": "0.0"}}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"]}, "ok"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": 123, "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.61234567, "gan_artifacts": 0}, "flags": ["blending_boundary_detected", "ai_tool_in_exif: midjourney"], "manipulation_type": "face_swap"}], "ok": {"$tuple": [false, {}, "Field 'file_hash' must be a string"]}}
+{"fn": "check_filename_and_extension", "args": ["test.jpg"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [255, 216, 255, 219, 0, 67, 0, 100, 117, 109, 109, 121]}, "test.jpg"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "validate_feedback_payload", "args": [{"corrected_verdict": "deepfake", "file_hash": "mock_hash", "flags": ["test_flag"], "manipulation_type": "unknown", "media_type": "image", "module_scores": {"facial_analysis": 0.6}, "original_verdict": "suspicious"}], "ok": {"$tuple": [true, {"file_hash": "mock_hash", "media_type": "image", "original_verdict": "suspicious", "corrected_verdict": "deepfake", "manipulation_type": "unknown", "module_scores": {"facial_analysis": 0.6}, "flags": ["test_flag"]}, "ok"]}}
+{"fn": "validate_feedback_payload", "args": [{"corrected_verdict": "deepfake", "file_hash": "mock_hash", "flags": ["<script>alert('xss')</script>"], "manipulation_type": "unknown", "media_type": "image", "module_scores": {"facial_analysis": 0.6}, "original_verdict": "suspicious"}], "ok": {"$tuple": [false, {}, "Flag contains invalid characters: <script>alert('xss')..."]}}
+{"fn": "check_filename_and_extension", "args": ["fake.mp4"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [0, 0, 0, 78, 79, 84, 95, 77, 80, 52, 0, 0, 0, 78, 79, 84, 95, 77, 80, 52, 0, 0, 0, 78, 79, 84, 95, 77, 80, 52, 0, 0]}, "fake.mp4"], "ok": {"$tuple": [false, "File content does not match .mp4 format (possible disguised file)"]}}
+{"fn": "check_filename_and_extension", "args": ["disguised.webp"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [82, 73, 70, 70, 100, 1, 0, 0, 87, 65, 86, 69, 102, 109, 116, 32, 16, 0, 0, 0, 1, 0, 1, 0, 128, 62, 0, 0, 0, 125, 0, 0]}, "disguised.webp"], "ok": {"$tuple": [false, "File content does not match .webp format (possible disguised file)"]}}
+{"fn": "check_filename_and_extension", "args": ["tiny.webm"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [26, 69, 223, 163, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "tiny.webm"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["photo.com.jpg"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [255, 216, 255, 224, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 255, 219, 0, 67, 0, 8, 6, 6, 7, 6, 5, 8]}, "photo.com.jpg"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["missing.jpg"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_filename_and_extension", "args": ["video.mp4"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "video.mp4"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "", "original_verdict": "authentic", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.5}}], "ok": {"$tuple": [false, {}, "Field 'file_hash' cannot be empty"]}}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "original_verdict": "authentic", "corrected_verdict": "deepfake", "module_scores": {}}], "ok": {"$tuple": [false, {}, "module_scores cannot be empty"]}}
+{"fn": "check_filename_and_extension", "args": ["ok.jpg"], "ok": {"$tuple": [true, "ok"]}}
+{"fn": "check_header_safety", "args": [{"$bytes": [255, 216, 255, 224, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 255, 219, 0, 67, 0, 8, 6, 6, 7, 6, 5, 8]}, "ok.jpg"], "ok": {"$tuple": [true, "ok"]}}

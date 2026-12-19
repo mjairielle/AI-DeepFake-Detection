@@ -10,7 +10,6 @@
 import json
 from dataclasses import dataclass, field, asdict
 from enum import Enum
-from typing import Optional
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -56,32 +55,20 @@ class FacialAnalysisParams:
     """
 
     # — Landmark Consistency —
-    num_landmarks: int = 68                       # facial landmark points (68 or 478 for mediapipe)
-    landmark_jitter_threshold: float = 2.5        # max px deviation across consecutive frames
-    landmark_symmetry_tolerance: float = 0.15     # acceptable asymmetry ratio (0 = perfect)
+    landmark_symmetry_tolerance: float = 0.24     # acceptable asymmetry ratio (0 = perfect)
 
     # — Blending Boundary Detection —
     blending_edge_width_px: int = 12              # search width around face boundary
     blending_gradient_threshold: float = 0.35     # sharp gradient = likely paste boundary
-    color_mismatch_tolerance: float = 20.0        # max ΔE (CIE-Lab) between face & background skin
-
-    # — Eye & Gaze Analysis —
-    blink_rate_min_hz: float = 0.15               # normal adult: 0.25 Hz (15/min); below is suspicious
-    blink_rate_max_hz: float = 0.50               # above is suspicious
-    gaze_consistency_threshold: float = 0.80      # correlation between L/R eye direction
-    pupil_reflection_check: bool = True           # verify specular highlights match environment
-    pupil_shape_circularity_min: float = 0.85     # deepfakes often produce irregular pupils
+    color_mismatch_tolerance: float = 26.0        # max ΔE (CIE-Lab) between face & background skin
 
     # — Skin & Texture —
-    skin_texture_frequency_bands: int = 5         # multi-scale frequency analysis layers
     pore_visibility_min_score: float = 0.40       # natural skin pore pattern detection
     skin_smoothness_anomaly_threshold: float = 0.70   # over-smoothed = GAN artifact
     teeth_detail_score_min: float = 0.50          # deepfakes often blur/merge teeth
 
     # — Facial Region Coherence —
     face_bg_noise_ratio_threshold: float = 1.8    # noise level ratio (face vs. background)
-    ear_consistency_check: bool = True            # ears often distorted in face swaps
-    hair_boundary_sharpness_max: float = 0.90     # unnatural hair-line cutoff
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -97,20 +84,14 @@ class TemporalAnalysisParams:
     # — Frame Sampling —
     analysis_fps: int = 10                        # frames per second to sample for analysis
     min_frames_required: int = 30                 # minimum frames needed for temporal analysis
-    keyframe_interval: int = 5                    # every Nth frame is a keyframe for deep checks
 
     # — Flicker & Stability —
     flicker_detection_threshold: float = 0.12     # luminance variance between consecutive frames
-    face_position_stability_px: float = 8.0       # max jitter of face bounding box center
-    face_size_stability_ratio: float = 0.05       # max proportional size change per frame
 
     # — Motion & Flow —
     optical_flow_consistency_min: float = 0.75    # natural motion coherence score
-    head_pose_smoothness_threshold: float = 5.0   # max degrees rotation change per frame
-    expression_transition_smoothness: float = 0.80 # AU (Action Unit) transition coherence
 
     # — Temporal Artifacts —
-    ghosting_detection_enabled: bool = True       # detect semi-transparent face overlays
     frame_duplication_check: bool = True           # detect repeated / held frames
     compression_artifact_sensitivity: float = 0.60 # detect double-compression artifacts
 
@@ -132,26 +113,10 @@ class AudioAnalysisParams:
     spectral_flatness_max: float = 0.60           # overly flat spectrum = synthetic
 
     # — Prosody & Naturalness —
-    pitch_range_min_hz: float = 75.0              # human speech fundamental frequency range
-    pitch_range_max_hz: float = 600.0
     pitch_variance_min: float = 10.0              # monotone = suspicious (Hz std dev)
-    speaking_rate_words_per_min_min: float = 80.0
-    speaking_rate_words_per_min_max: float = 200.0
-
-    # — Breath & Micro-Pauses —
-    breath_pattern_detection: bool = True         # natural speech includes breathing artifacts
-    min_breath_events_per_minute: float = 4.0     # fewer = likely synthetic
-    micro_pause_naturalness_score_min: float = 0.50
 
     # — Voice Cloning Artifacts —
-    formant_consistency_threshold: float = 0.80   # formant structure stability
     harmonic_to_noise_ratio_min: float = 15.0     # dB — lower = noisy / synthetic edge
-    phase_continuity_threshold: float = 0.75      # phase coherence across windows
-    vocoder_artifact_check: bool = True           # detect neural vocoder signatures
-
-    # — Audio-Visual Sync (for video) —
-    lip_sync_correlation_min: float = 0.70        # mouth movement ↔ audio alignment
-    lip_sync_delay_tolerance_ms: float = 80.0     # max acceptable A/V offset
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -172,18 +137,14 @@ class GANArtifactParams:
 
     # — Noise Fingerprinting —
     noise_pattern_consistency_check: bool = True   # sensor noise should be spatially consistent
-    prnu_analysis_enabled: bool = True             # Photo Response Non-Uniformity analysis
     noise_variance_uniformity_max: float = 0.30    # variance of local noise estimates
 
     # — Color & Tone —
     color_histogram_entropy_min: float = 4.0       # low entropy = flat / synthetic palette
-    saturation_anomaly_threshold: float = 0.40     # over-/under-saturated regions
-    white_balance_consistency_check: bool = True    # mixed lighting = compositing artifact
 
     # — Edge & Detail —
-    edge_response_sharpness_range: tuple = (0.10, 0.90)  # too sharp or too soft = artifact
+    edge_response_sharpness_range: tuple = (0.012, 0.90)  # too sharp or too soft = artifact
     checkerboard_artifact_check: bool = True        # common in transposed convolutions
-    aliasing_detection_threshold: float = 0.20      # staircase edges in generated content
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -199,16 +160,10 @@ class MetadataForensicsParams:
     # — EXIF / Metadata —
     check_exif_integrity: bool = True              # missing/stripped EXIF = suspicious
     check_software_tag: bool = True                # known AI tools in Software field
-    check_creation_tool_signatures: bool = True    # e.g. "Stable Diffusion", "MidJourney"
-
-    # — C2PA / Content Credentials —
-    verify_c2pa_manifest: bool = True              # validate Content Credentials chain
-    require_c2pa_for_trust: bool = False           # if True, no C2PA → automatic suspicion
 
     # — File Structure —
     check_double_compression: bool = True          # JPEG re-saved detection
     quantization_table_analysis: bool = True       # mismatched quant tables = editing
-    container_format_consistency: bool = True       # e.g. MP4 structure anomalies
 
     # — Known Source Matching —
     ai_generator_signature_db_enabled: bool = True  # match against known AI model fingerprints
@@ -270,7 +225,6 @@ class ScoringConfig:
 
     # — Confidence —
     min_confidence_for_verdict: float = 0.60       # below this → "inconclusive"
-    ensemble_agreement_min: float = 0.65           # fraction of sub-models that must agree
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -292,19 +246,6 @@ class DeepfakeDetectionConfig:
 
     # — Global Settings —
     max_file_size_mb: int = 500                    # reject files larger than this
-    supported_image_formats: list = field(default_factory=lambda: [
-        "jpg", "jpeg", "png", "webp", "bmp", "tiff"
-    ])
-    supported_video_formats: list = field(default_factory=lambda: [
-        "mp4", "avi", "mov", "mkv", "webm"
-    ])
-    supported_audio_formats: list = field(default_factory=lambda: [
-        "wav", "mp3", "flac", "ogg", "aac", "m4a"
-    ])
-    gpu_acceleration: bool = True
-    batch_processing: bool = True
-    max_concurrent_analyses: int = 4
-    log_level: str = "INFO"
 
     def to_json(self, indent: int = 2) -> str:
         """Serialize the entire config to a JSON string."""
@@ -326,18 +267,8 @@ class DeepfakeDetectionConfig:
             "metadata": MetadataForensicsParams(**data.get("metadata", {})),
             "scoring": ScoringConfig(**data.get("scoring", {})),
         }
-        for global_key in (
-            "max_file_size_mb",
-            "supported_image_formats",
-            "supported_video_formats",
-            "supported_audio_formats",
-            "gpu_acceleration",
-            "batch_processing",
-            "max_concurrent_analyses",
-            "log_level",
-        ):
-            if global_key in data:
-                kwargs[global_key] = data[global_key]
+        if "max_file_size_mb" in data:
+            kwargs["max_file_size_mb"] = data["max_file_size_mb"]
         return cls(**kwargs)
 
 
@@ -395,11 +326,6 @@ if __name__ == "__main__":
     print(f"  Global Settings")
     print(f"{'-' * 72}")
     print(f"    {'max_file_size_mb':45s} = {config.max_file_size_mb}")
-    print(f"    {'gpu_acceleration':45s} = {config.gpu_acceleration}")
-    print(f"    {'max_concurrent_analyses':45s} = {config.max_concurrent_analyses}")
-    print(f"    {'supported_image_formats':45s} = {config.supported_image_formats}")
-    print(f"    {'supported_video_formats':45s} = {config.supported_video_formats}")
-    print(f"    {'supported_audio_formats':45s} = {config.supported_audio_formats}")
     print(f"\n{'=' * 72}")
     print("  Configuration exported successfully.")
     print(f"{'=' * 72}")

@@ -9,6 +9,7 @@ services:
       HOST: "0.0.0.0"
       PORT: "5000"
       DEBUG: "false"
+      ALLOW_PUBLIC_CONFIG: "true"
     volumes:
       - ./learning_data:/app/learning_data
     restart: unless-stopped

@@ -1,5 +1,5 @@
 import json
-from sqlalchemy import create_engine, Column, Integer, String, Float, Text
+from sqlalchemy import create_engine, event, Column, Integer, String, Float, Text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 from learning_engine.config import DATABASE_URI
@@ -107,6 +107,16 @@ class ThresholdStatsDB(Base):
 
 # Global Engine and Session Factory
 engine = create_engine(DATABASE_URI, echo=False)
+
+
+@event.listens_for(engine, "connect")
+def _set_sqlite_pragmas(dbapi_conn, _connection_record):
+    cursor = dbapi_conn.cursor()
+    cursor.execute("PRAGMA journal_mode=WAL")
+    cursor.execute("PRAGMA busy_timeout=5000")
+    cursor.close()
+
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 def init_db():

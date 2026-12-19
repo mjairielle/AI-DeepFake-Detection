@@ -59,22 +59,32 @@ class AdaptiveClassifier:
 
     def _save_model(self):
         import pickle
-        with open(self.model_path, "wb") as f:
-            pickle.dump({
-                "model": self.model,
-                "feature_keys": self.feature_keys,
-                "accuracy": self.accuracy,
-                "train_size": self.train_size,
-            }, f)
-        DataIntegrity.sign_file(self.model_path)
+        blob = pickle.dumps({
+            "model": self.model,
+            "feature_keys": self.feature_keys,
+            "accuracy": self.accuracy,
+            "train_size": self.train_size,
+        })
+        sig = DataIntegrity.compute_hmac(blob)
+        tmp_model = self.model_path + ".tmp"
+        tmp_sig = self.model_path + ".sig.tmp"
+        with open(tmp_model, "wb") as f:
+            f.write(blob)
+        with open(tmp_sig, "w") as f:
+            f.write(sig)
+        os.replace(tmp_model, self.model_path)
+        os.replace(tmp_sig, self.model_path + ".sig")
 
     def notify_feedback(self, store: FeedbackStore):
         """Called after new feedback. Triggers retrain if needed."""
-        self._samples_since_train += 1
-        if (self._samples_since_train >= self.RETRAIN_INTERVAL
-                and store.count >= self.MIN_SAMPLES_TO_TRAIN):
+        should_train = False
+        with self._lock:
+            self._samples_since_train += 1
+            if self._samples_since_train >= self.RETRAIN_INTERVAL:
+                self._samples_since_train = 0
+                should_train = True
+        if should_train and store.count >= self.MIN_SAMPLES_TO_TRAIN:
             self.train(store)
-            self._samples_since_train = 0
 
     def train(self, store: FeedbackStore):
         """(Re)train the classifier on all available feedback."""
@@ -93,39 +103,39 @@ class AdaptiveClassifier:
             from sklearn.ensemble import GradientBoostingClassifier
             from sklearn.model_selection import cross_val_score
 
+            clf = GradientBoostingClassifier(
+                n_estimators=min(100, max(20, len(X) // 2)),
+                max_depth=3,
+                learning_rate=0.1,
+                random_state=42,
+            )
+
+            # Train on full dataset outside lock so predictions aren't stalled
+            clf.fit(X, y)
+
+            # Cross-validated accuracy estimate when both classes have enough members
+            class_counts = np.bincount(y.astype(int))
+            min_class_count = int(class_counts.min())
+            cv_folds = min(5, len(X) // 4, min_class_count)
+            if len(X) >= 20 and cv_folds >= 2:
+                cv_scores = cross_val_score(clf, X, y, cv=cv_folds)
+                cv_mean = float(np.nanmean(cv_scores))
+                acc = 0.0 if math.isnan(cv_mean) else round(cv_mean, 4)
+            else:
+                # Conservative estimate for small or heavily imbalanced datasets (10-19 samples)
+                train_acc = float(clf.score(X, y))
+                acc = round(min(0.5, train_acc * 0.5), 4)
+
             with self._lock:
-                clf = GradientBoostingClassifier(
-                    n_estimators=min(100, max(20, len(X) // 2)),
-                    max_depth=3,
-                    learning_rate=0.1,
-                    random_state=42,
-                )
-
-                # Train on full dataset
-                clf.fit(X, y)
-
-                # Cross-validated accuracy estimate when both classes have enough members
-                class_counts = np.bincount(y.astype(int))
-                min_class_count = int(class_counts.min())
-                cv_folds = min(5, len(X) // 4, min_class_count)
-                if len(X) >= 20 and cv_folds >= 2:
-                    cv_scores = cross_val_score(clf, X, y, cv=cv_folds)
-                    cv_mean = float(np.nanmean(cv_scores))
-                    self.accuracy = 0.0 if math.isnan(cv_mean) else round(cv_mean, 4)
-                else:
-                    # Conservative estimate for small or heavily imbalanced datasets (10-19 samples)
-                    train_acc = float(clf.score(X, y))
-                    self.accuracy = round(min(0.5, train_acc * 0.5), 4)
-
                 self.model = clf
                 self.train_size = len(X)
                 self.feature_keys = feature_keys
+                self.accuracy = acc
                 self.is_ready = True
-
                 self._save_model()
 
             logger.info("Classifier retrained: samples=%d, accuracy=%.3f",
-                         len(X), self.accuracy)
+                         len(X), acc)
 
         except ImportError:
             logger.warning("scikit-learn not available for adaptive classifier")
@@ -137,35 +147,45 @@ class AdaptiveClassifier:
         Get adaptive classifier's prediction.
         Returns {probability, verdict, confidence} or None if not ready.
         """
-        if not self.is_ready or self.model is None or not module_scores:
+        if not module_scores:
             return None
-
-        if self.feature_keys:
-            if not any(k in module_scores for k in self.feature_keys):
-                return None
-            vec = np.array([module_scores.get(k, 0.0) for k in self.feature_keys], dtype=np.float64).reshape(1, -1)
-        else:
-            keys = sorted(module_scores.keys())
-            vec = np.array([module_scores.get(k, 0.0) for k in keys], dtype=np.float64).reshape(1, -1)
-
-        # Pad/trim to match training feature count
-        expected = self.model.n_features_in_
-        if vec.shape[1] < expected:
-            vec = np.pad(vec, ((0, 0), (0, expected - vec.shape[1])))
-        elif vec.shape[1] > expected:
-            vec = vec[:, :expected]
 
         try:
             with self._lock:
+                if not self.is_ready or self.model is None:
+                    return None
+
+                if self.feature_keys:
+                    if not any(k in module_scores for k in self.feature_keys):
+                        return None
+                    vec = np.array(
+                        [module_scores.get(k, 0.0) for k in self.feature_keys],
+                        dtype=np.float64,
+                    ).reshape(1, -1)
+                else:
+                    keys = sorted(module_scores.keys())
+                    vec = np.array(
+                        [module_scores.get(k, 0.0) for k in keys],
+                        dtype=np.float64,
+                    ).reshape(1, -1)
+
+                expected = self.model.n_features_in_
+                if vec.shape[1] < expected:
+                    vec = np.pad(vec, ((0, 0), (0, expected - vec.shape[1])))
+                elif vec.shape[1] > expected:
+                    vec = vec[:, :expected]
+
                 proba = self.model.predict_proba(vec)[0]
+                acc = self.accuracy
+                train_size = self.train_size
 
             fake_prob = float(proba[1]) if len(proba) > 1 else float(proba[0])
-            conf = 0.0 if math.isnan(self.accuracy) else round(self.accuracy, 4)
+            conf = 0.0 if math.isnan(acc) else round(acc, 4)
             return {
                 "ml_probability": round(fake_prob, 4),
                 "ml_verdict": "deepfake" if fake_prob > 0.5 else "authentic",
                 "ml_confidence": conf,
-                "train_samples": self.train_size,
+                "train_samples": train_size,
             }
         except Exception as e:
             logger.warning("Classifier prediction failed: %s", e)

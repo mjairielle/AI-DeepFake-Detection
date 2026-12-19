@@ -21,8 +21,8 @@ def detect_media_type(path: str) -> MediaType:
     raise ValueError(f"Unsupported file extension: {ext}")
 
 def extract_frames(video_path: str, fps: int = 10,
-                   max_frames: int = 300) -> list:
-    """Sample frames from a video at the given FPS."""
+                   max_frames: int = 300, max_dim: int = 720) -> list:
+    """Sample frames from a video at the given FPS, downscaling large frames to bound RAM."""
     if fps is None or fps <= 0:
         raise ValueError(f"fps must be positive, got {fps}")
 
@@ -42,6 +42,14 @@ def extract_frames(video_path: str, fps: int = 10,
         if not ret:
             break
         if idx % interval == 0:
+            if max_dim and max(frame.shape[:2]) > max_dim:
+                h, w = frame.shape[:2]
+                scale = max_dim / max(h, w)
+                frame = cv2.resize(
+                    frame,
+                    (max(1, int(w * scale)), max(1, int(h * scale))),
+                    interpolation=cv2.INTER_AREA,
+                )
             frames.append(frame)
         idx += 1
 

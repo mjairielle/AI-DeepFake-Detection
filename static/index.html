@@ -4,6 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DeepScan AI: Forensic Media Analysis</title>
+    <meta name="description" content="Forensic deepfake detection for images, video, and audio with multi-modal scoring and adaptive threshold calibration.">
+    <meta name="theme-color" content="#FBFBF9" id="meta-theme-color">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='7' fill='%23FDC800' stroke='%231C293C' stroke-width='3'/%3E%3Cpath d='M10 13V10h3M19 10h3v3M22 19v3h-3M13 22h-3v-3M10 16h12' fill='none' stroke='%231C293C' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
     <script>
         (function () {
             var key = 'deepscan-theme';
@@ -18,14 +21,18 @@
             }
             document.documentElement.setAttribute('data-theme', theme);
             document.documentElement.classList.toggle('dark', theme === 'dark');
+            var meta = document.getElementById('meta-theme-color');
+            if (meta) meta.setAttribute('content', theme === 'dark' ? '#111722' : '#FBFBF9');
         })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
     <!-- Loading Overlay -->
     <div class="loading-overlay" id="loading-overlay" role="status" aria-live="polite">
         <div class="spinner"></div>
@@ -38,13 +45,21 @@
     <!-- Shared Top Navigation Bar -->
     <header class="site-header">
         <div class="container header-inner">
-            <button class="brand-btn" type="button" onclick="navigateTo('upload')">
-                <span class="brand-mark" aria-hidden="true"></span>
+            <button class="brand-btn" type="button" data-nav-target="upload">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 9V5a1 1 0 0 1 1-1h4"></path>
+                        <path d="M15 4h4a1 1 0 0 1 1 1v4"></path>
+                        <path d="M20 15v4a1 1 0 0 1-1 1h-4"></path>
+                        <path d="M9 20H5a1 1 0 0 1-1-1v-4"></path>
+                        <line x1="6" y1="12" x2="18" y2="12"></line>
+                    </svg>
+                </span>
                 <span class="brand-wordmark">DeepScan AI</span>
             </button>
 
             <nav class="desktop-nav" aria-label="Primary navigation">
-                <a class="nav-link active" data-page="upload" href="#upload">Analyze</a>
+                <a class="nav-link active" aria-current="page" data-page="upload" href="#upload">Analyze</a>
                 <a class="nav-link" data-page="results" href="#results">Results</a>
                 <a class="nav-link" data-page="batch" href="#batch">Batch</a>
                 <a class="nav-link" data-page="feedback" href="#feedback">Feedback</a>
@@ -55,10 +70,10 @@
 
             <div class="header-actions">
                 <div class="segmented-control" role="group" aria-label="Color theme">
-                    <button class="segmented-btn" id="theme-light-btn" type="button" aria-pressed="false" onclick="setTheme('light')">Light</button>
-                    <button class="segmented-btn" id="theme-dark-btn" type="button" aria-pressed="false" onclick="setTheme('dark')">Dark</button>
+                    <button class="segmented-btn" id="theme-light-btn" type="button" aria-pressed="false">Light</button>
+                    <button class="segmented-btn" id="theme-dark-btn" type="button" aria-pressed="false">Dark</button>
                 </div>
-                <button class="mobile-menu-btn" type="button" onclick="toggleMobileMenu()" aria-label="Toggle navigation" aria-expanded="false" id="mobile-menu-btn">
+                <button class="mobile-menu-btn" type="button" aria-label="Toggle navigation" aria-expanded="false" id="mobile-menu-btn">
                     <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                         <line x1="3" y1="6" x2="21" y2="6"></line>
                         <line x1="3" y1="12" x2="21" y2="12"></line>
@@ -71,7 +86,7 @@
         <!-- Mobile Navigation Drawer -->
         <div class="mobile-nav-drawer hidden" id="mobile-nav-drawer">
             <nav class="mobile-nav-list" aria-label="Mobile navigation">
-                <a class="nav-link-mobile active" data-page="upload" href="#upload">Analyze</a>
+                <a class="nav-link-mobile active" aria-current="page" data-page="upload" href="#upload">Analyze</a>
                 <a class="nav-link-mobile" data-page="results" href="#results">Results</a>
                 <a class="nav-link-mobile" data-page="batch" href="#batch">Batch</a>
                 <a class="nav-link-mobile" data-page="feedback" href="#feedback">Feedback</a>
@@ -83,17 +98,25 @@
     </header>
 
     <!-- Main Container -->
-    <main class="container main-shell">
+    <main class="container main-shell" id="main-content">
 
         <!-- ═══════════════════════════════════════════════
              SECTION: ANALYZE / HOME
              ═══════════════════════════════════════════════ -->
-        <section class="page-section active" id="page-upload">
+        <section class="page-section active page-enter" id="page-upload">
             <div class="page-header">
-                <h1 class="page-title">DeepScan AI</h1>
-                <p class="page-subtitle">
-                    Forensic deepfake detection for images, video, and audio with adaptive calibration.
-                </p>
+                <div class="page-header-top">
+                    <h1 class="page-title">Forensic deepfake detection</h1>
+                    <p class="page-subtitle">
+                        Inspect images, video, and audio across five independent forensic decoders with adaptive calibration.
+                    </p>
+                </div>
+                <div class="spec-strip" aria-label="Engine specifications">
+                    <span class="spec-pill">5 decoders</span>
+                    <span class="spec-pill">17 formats</span>
+                    <span class="spec-pill">500 MB max</span>
+                    <span class="spec-pill">SHA-256 verified</span>
+                </div>
             </div>
 
             <div class="split-12">
@@ -126,7 +149,7 @@
                                 <p class="file-manifest-meta" id="manifest-meta"></p>
                             </div>
                         </div>
-                        <button aria-label="Remove selected file" class="icon-btn" onclick="clearSelectedFile()" type="button">
+                        <button aria-label="Remove selected file" class="icon-btn" id="clear-file-btn" type="button">
                             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                                 <line x1="18" y1="6" x2="6" y2="18"></line>
                                 <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -137,8 +160,8 @@
                     <!-- Progress State -->
                     <div class="progress-box hidden" id="upload-progress-box">
                         <div class="progress-meta">
-                            <span>Analyzing forensic features...</span>
-                            <span class="tabular" id="upload-progress-pct">0%</span>
+                            <span>Running forensic decoders...</span>
+                            <span class="tabular" id="upload-progress-pct">In progress</span>
                         </div>
                         <div class="progress-track">
                             <div class="progress-fill" id="upload-progress-bar"></div>
@@ -147,7 +170,7 @@
 
                     <!-- Error Alert -->
                     <div class="inline-error hidden" id="analyze-error-box" role="alert">
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <circle cx="12" cy="12" r="9"></circle>
                             <line x1="12" y1="8" x2="12" y2="13"></line>
                             <line x1="12" y1="16" x2="12.01" y2="16"></line>
@@ -159,35 +182,44 @@
                     <div class="action-bar">
                         <button class="btn-primary" id="analyze-btn" type="button">
                             <span>Analyze file</span>
-                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <svg class="icon btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <line x1="5" y1="12" x2="19" y2="12"></line>
                                 <polyline points="12 5 19 12 12 19"></polyline>
                             </svg>
                         </button>
-                        <a class="text-link" href="#batch" onclick="navigateTo('batch'); return false;">Batch</a>
+                        <a class="text-link" href="#batch" data-nav-target="batch">Open batch queue</a>
                     </div>
                 </div>
 
                 <!-- Right Column (5 cols): Capabilities & Formats -->
                 <div class="split-col-side">
                     <div class="ruled-list">
-                        <div class="ruled-item">
-                            <h2 class="ruled-item-title">Five forensic decoders</h2>
-                            <p class="ruled-item-body">
-                                Facial ELA, temporal consistency, spectral audio, GAN frequency artifact, and metadata checks.
-                            </p>
+                        <div class="ruled-item ruled-item--numbered">
+                            <span class="step-index" aria-hidden="true">01</span>
+                            <div>
+                                <h2 class="ruled-item-title">Five forensic decoders</h2>
+                                <p class="ruled-item-body">
+                                    Facial ELA, temporal consistency, spectral audio, GAN frequency artifact, and metadata checks.
+                                </p>
+                            </div>
                         </div>
-                        <div class="ruled-item">
-                            <h2 class="ruled-item-title">Adaptive calibration</h2>
-                            <p class="ruled-item-body">
-                                Analyst feedback updates module thresholds and pattern memory for future runs.
-                            </p>
+                        <div class="ruled-item ruled-item--numbered">
+                            <span class="step-index" aria-hidden="true">02</span>
+                            <div>
+                                <h2 class="ruled-item-title">Adaptive calibration</h2>
+                                <p class="ruled-item-body">
+                                    Analyst feedback updates module thresholds and pattern memory for future runs.
+                                </p>
+                            </div>
                         </div>
-                        <div class="ruled-item">
-                            <h2 class="ruled-item-title">Cryptographic digests</h2>
-                            <p class="ruled-item-body">
-                                Outputs include SHA-256 file digests and magic-byte upload validation.
-                            </p>
+                        <div class="ruled-item ruled-item--numbered">
+                            <span class="step-index" aria-hidden="true">03</span>
+                            <div>
+                                <h2 class="ruled-item-title">Cryptographic digests</h2>
+                                <p class="ruled-item-body">
+                                    Outputs include SHA-256 file digests and magic-byte upload validation.
+                                </p>
+                            </div>
                         </div>
                     </div>
 
@@ -196,12 +228,42 @@
                             <span class="field-label field-label-inline">Supported formats</span>
                             <span class="text-muted-mono">Max 500 MB</span>
                         </div>
-                        <div class="format-list">
-                            JPG, PNG, WEBP, BMP, TIFF, MP4, AVI, MOV, MKV, WEBM, WAV, MP3, FLAC, OGG, AAC, M4A
+                        <div class="format-group-list">
+                            <div class="format-group-row">
+                                <span class="format-group-key">Image</span>
+                                <div class="format-pill-grid">
+                                    <span class="format-pill">JPG</span>
+                                    <span class="format-pill">PNG</span>
+                                    <span class="format-pill">WEBP</span>
+                                    <span class="format-pill">BMP</span>
+                                    <span class="format-pill">TIFF</span>
+                                </div>
+                            </div>
+                            <div class="format-group-row">
+                                <span class="format-group-key">Video</span>
+                                <div class="format-pill-grid">
+                                    <span class="format-pill">MP4</span>
+                                    <span class="format-pill">AVI</span>
+                                    <span class="format-pill">MOV</span>
+                                    <span class="format-pill">MKV</span>
+                                    <span class="format-pill">WEBM</span>
+                                </div>
+                            </div>
+                            <div class="format-group-row">
+                                <span class="format-group-key">Audio</span>
+                                <div class="format-pill-grid">
+                                    <span class="format-pill">WAV</span>
+                                    <span class="format-pill">MP3</span>
+                                    <span class="format-pill">FLAC</span>
+                                    <span class="format-pill">OGG</span>
+                                    <span class="format-pill">AAC</span>
+                                    <span class="format-pill">M4A</span>
+                                </div>
+                            </div>
                         </div>
                         <div class="meta-note">
-                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                                <rect x="5" y="11" width="14" height="10"></rect>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <rect x="5" y="11" width="14" height="10" rx="2"></rect>
                                 <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
                             </svg>
                             <span>SHA-256 verification and EXIF scrubbing active</span>
@@ -216,7 +278,7 @@
              ═══════════════════════════════════════════════ -->
         <section class="page-section" id="page-results">
             <div class="breadcrumb-bar">
-                <a class="text-link" href="#upload" onclick="navigateTo('upload'); return false;">Back to Analyze</a>
+                <a class="text-link" href="#upload" data-nav-target="upload">Back to Analyze</a>
                 <span class="session-file-tag hidden" id="result-filename"></span>
             </div>
 
@@ -226,7 +288,7 @@
                 <p class="page-subtitle">
                     Analyze a file first to inspect probability, decoder scores, detection flags, and SHA-256 digest.
                 </p>
-                <button class="btn-primary" type="button" onclick="navigateTo('upload')">Analyze file</button>
+                <button class="btn-primary" type="button" data-nav-target="upload">Analyze file</button>
             </div>
 
             <!-- Populated Results State -->
@@ -245,8 +307,8 @@
 
                         <div class="gauge-wrap">
                             <svg class="gauge-svg" viewBox="0 0 160 160" aria-hidden="true">
-                                <circle class="gauge-track" cx="80" cy="80" fill="transparent" r="66" stroke-width="8"></circle>
-                                <circle class="radial-gauge-circle" cx="80" cy="80" fill="transparent" id="gauge-circle" r="66" stroke-dasharray="414.69" stroke-dashoffset="414.69" stroke-linecap="butt" stroke-width="8"></circle>
+                                <circle class="gauge-track" cx="80" cy="80" fill="transparent" r="66" stroke-width="10"></circle>
+                                <circle class="radial-gauge-circle" cx="80" cy="80" fill="transparent" id="gauge-circle" r="66" stroke-dasharray="414.69" stroke-dashoffset="414.69" stroke-linecap="round" stroke-width="10"></circle>
                             </svg>
                             <div class="gauge-center">
                                 <span class="metric-readout" id="result-prob-pct">0%</span>
@@ -284,7 +346,7 @@
                                 <span class="field-label field-label-inline">SHA-256 digest</span>
                                 <div class="hash-value-box">
                                     <span class="hash-text" id="result-file-hash">None</span>
-                                    <button class="icon-btn" type="button" onclick="copyResultHash()" title="Copy digest" aria-label="Copy SHA-256 digest">
+                                    <button class="icon-btn" type="button" id="copy-hash-btn" title="Copy digest" aria-label="Copy SHA-256 digest">
                                         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                                             <rect x="9" y="9" width="13" height="13"></rect>
                                             <path d="M5 15H4V4h11v1"></path>
@@ -316,8 +378,8 @@
 
                     <!-- Actions Strip -->
                     <div class="results-actions-bar results-cell--span">
-                        <button class="btn-secondary" type="button" onclick="navigateTo('feedback')">Submit feedback</button>
-                        <button class="btn-primary" type="button" onclick="navigateTo('upload')">Analyze file</button>
+                        <button class="btn-secondary" type="button" data-nav-target="feedback">Submit feedback</button>
+                        <button class="btn-primary" type="button" data-nav-target="upload">Analyze file</button>
                     </div>
                 </div>
             </div>
@@ -355,10 +417,10 @@
                         <span class="text-muted-mono" id="batch-queue-size">0.0 MB total</span>
                     </div>
                     <div class="queue-actions">
-                        <button class="btn-secondary btn-compact" id="batch-clear-btn" onclick="clearBatchQueue()" type="button" disabled>Clear queue</button>
+                        <button class="btn-secondary btn-compact" id="batch-clear-btn" type="button" disabled>Clear queue</button>
                         <button class="btn-primary" id="batch-analyze-btn" type="button">
                             <span>Analyze batch</span>
-                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <svg class="icon btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <line x1="5" y1="12" x2="19" y2="12"></line>
                                 <polyline points="12 5 19 12 12 19"></polyline>
                             </svg>
@@ -413,7 +475,7 @@
 
                     <div class="inline-notice" id="feedback-empty-notice">
                         <span>Analyze a file first to populate its hash and original verdict.</span>
-                        <a class="text-link" href="#upload" onclick="navigateTo('upload'); return false;">Analyze file</a>
+                        <a class="text-link" href="#upload" data-nav-target="upload">Analyze file</a>
                     </div>
 
                     <form id="feedback-form" novalidate>
@@ -454,10 +516,10 @@
                         <div class="mb-24">
                             <span class="field-label" id="verdict-group-label">Ground truth verdict</span>
                             <div class="segmented-control segmented-control--full" id="verdict-toggle-group" role="group" aria-labelledby="verdict-group-label">
-                                <button class="segmented-btn" id="toggle-authentic" onclick="selectVerdict('authentic')" type="button" aria-pressed="false">
+                                <button class="segmented-btn" id="toggle-authentic" type="button" aria-pressed="false">
                                     Verified authentic
                                 </button>
-                                <button class="segmented-btn" id="toggle-deepfake" onclick="selectVerdict('deepfake')" type="button" aria-pressed="false">
+                                <button class="segmented-btn" id="toggle-deepfake" type="button" aria-pressed="false">
                                     Confirmed deepfake
                                 </button>
                             </div>
@@ -537,7 +599,7 @@
             <div class="grid-frame panel-block">
                 <div class="panel-header-row">
                     <h2 class="section-heading">Adaptive module thresholds</h2>
-                    <button class="btn-primary btn-compact" id="retrain-btn" type="button">Force retrain</button>
+                    <button class="btn-primary btn-compact" id="retrain-btn" type="button">Retrain classifier</button>
                 </div>
                 <div class="table-scroll">
                     <table class="data-table">
@@ -569,8 +631,8 @@
             <div id="tuning-panels-container"></div>
 
             <div class="action-bar action-bar--end action-bar--strong">
-                <button class="btn-secondary" type="button" onclick="resetConfig()">Reset defaults</button>
-                <button class="btn-primary" type="button" onclick="saveConfig()">Save configuration</button>
+                <button class="btn-secondary" type="button" id="reset-config-btn">Reset defaults</button>
+                <button class="btn-primary" type="button" id="save-config-btn">Save configuration</button>
             </div>
         </section>
 
@@ -682,7 +744,19 @@
     <!-- Minimal Footer -->
     <footer class="site-footer">
         <div class="container footer-inner">
-            <div>DeepScan AI</div>
+            <div class="footer-brand">
+                <span class="brand-mark brand-mark--sm" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 9V5a1 1 0 0 1 1-1h4"></path>
+                        <path d="M15 4h4a1 1 0 0 1 1 1v4"></path>
+                        <path d="M20 15v4a1 1 0 0 1-1 1h-4"></path>
+                        <path d="M9 20H5a1 1 0 0 1-1-1v-4"></path>
+                        <line x1="6" y1="12" x2="18" y2="12"></line>
+                    </svg>
+                </span>
+                <span class="footer-brand-name">DeepScan AI</span>
+                <span class="footer-meta">Multi-modal forensic engine</span>
+            </div>
             <div class="footer-links">
                 <a href="#upload" data-page="upload">Analyze</a>
                 <a href="#batch" data-page="batch">Batch</a>
@@ -693,978 +767,6 @@
     </footer>
 
     <!-- Client Logic Scripts -->
-    <script>
-        const API_BASE = '';
-        const THEME_KEY = 'deepscan-theme';
-        const VALID_PAGES = new Set(['upload', 'results', 'batch', 'feedback', 'learning', 'tuning', 'system']);
-        let lastResult = null;
-        let selectedVerdict = null;
-        let selectedFile = null;
-        let selectedBatchFiles = [];
-
-        function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function toSentenceCase(raw) {
-            const clean = String(raw ?? '').replace(/_/g, ' ').trim();
-            if (!clean) return '';
-            return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
-        }
-
-        // ═══════════════════════════════════════════════
-        // THEME ENGINE (LIGHT / DARK)
-        // ═══════════════════════════════════════════════
-        function syncThemeButtons(theme) {
-            const lightBtn = document.getElementById('theme-light-btn');
-            const darkBtn = document.getElementById('theme-dark-btn');
-            if (!lightBtn || !darkBtn) return;
-            const isDark = theme === 'dark';
-            lightBtn.classList.toggle('active', !isDark);
-            lightBtn.setAttribute('aria-pressed', String(!isDark));
-            darkBtn.classList.toggle('active', isDark);
-            darkBtn.setAttribute('aria-pressed', String(isDark));
-        }
-
-        function setTheme(theme, persist = true) {
-            const next = theme === 'dark' ? 'dark' : 'light';
-            document.documentElement.setAttribute('data-theme', next);
-            document.documentElement.classList.toggle('dark', next === 'dark');
-            if (persist) {
-                try {
-                    localStorage.setItem(THEME_KEY, next);
-                } catch (e) {}
-            }
-            syncThemeButtons(next);
-        }
-
-        (function initThemeControls() {
-            const current = document.documentElement.getAttribute('data-theme') || 'light';
-            syncThemeButtons(current);
-            if (window.matchMedia) {
-                const mq = window.matchMedia('(prefers-color-scheme: dark)');
-                if (mq.addEventListener) {
-                    mq.addEventListener('change', (e) => {
-                        let stored = null;
-                        try { stored = localStorage.getItem(THEME_KEY); } catch (err) {}
-                        if (stored !== 'light' && stored !== 'dark') {
-                            setTheme(e.matches ? 'dark' : 'light', false);
-                        }
-                    });
-                }
-            }
-        })();
-
-        // ═══════════════════════════════════════════════
-        // NAVIGATION
-        // ═══════════════════════════════════════════════
-        function clearFeedbackValidation() {
-            const errBox = document.getElementById('feedback-error-box');
-            const hashInput = document.getElementById('fb-hash');
-            const verdictGroup = document.getElementById('verdict-toggle-group');
-            if (errBox) errBox.classList.add('hidden');
-            if (hashInput) hashInput.removeAttribute('aria-invalid');
-            if (verdictGroup) verdictGroup.removeAttribute('aria-invalid');
-        }
-
-        function navigateTo(page, updateHash = true) {
-            const targetPage = VALID_PAGES.has(page) ? page : 'upload';
-
-            clearFeedbackValidation();
-
-            document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
-            const target = document.getElementById('page-' + targetPage);
-            if (target) target.classList.add('active');
-
-            document.querySelectorAll('.nav-link').forEach(l => {
-                l.classList.toggle('active', l.getAttribute('data-page') === targetPage);
-            });
-
-            document.querySelectorAll('.nav-link-mobile').forEach(l => {
-                l.classList.toggle('active', l.getAttribute('data-page') === targetPage);
-            });
-
-            const drawer = document.getElementById('mobile-nav-drawer');
-            const menuBtn = document.getElementById('mobile-menu-btn');
-            drawer.classList.add('hidden');
-            if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
-
-            if (updateHash && window.location.hash !== '#' + targetPage) {
-                history.pushState(null, '', '#' + targetPage);
-            }
-
-            if (targetPage === 'learning') fetchLearningStatus();
-            if (targetPage === 'tuning') fetchConfig();
-            if (targetPage === 'system') fetchHealth();
-
-            window.scrollTo({ top: 0, behavior: 'auto' });
-        }
-
-        function toggleMobileMenu() {
-            const drawer = document.getElementById('mobile-nav-drawer');
-            const menuBtn = document.getElementById('mobile-menu-btn');
-            const isHidden = drawer.classList.toggle('hidden');
-            if (menuBtn) menuBtn.setAttribute('aria-expanded', String(!isHidden));
-        }
-
-        document.querySelectorAll('[data-page]').forEach(el => {
-            el.addEventListener('click', (e) => {
-                e.preventDefault();
-                const page = el.getAttribute('data-page');
-                if (page) navigateTo(page);
-            });
-        });
-
-        window.addEventListener('hashchange', () => {
-            const hashPage = window.location.hash.replace(/^#/, '');
-            if (VALID_PAGES.has(hashPage)) {
-                navigateTo(hashPage, false);
-            }
-        });
-
-        // ═══════════════════════════════════════════════
-        // SINGLE FILE ANALYZE
-        // ═══════════════════════════════════════════════
-        const dropZone = document.getElementById('drop-zone');
-        const fileInput = document.getElementById('file-input');
-        const analyzeBtn = document.getElementById('analyze-btn');
-
-        function preventDefaults(e) {
-            e.preventDefault();
-            e.stopPropagation();
-        }
-        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-            dropZone.addEventListener(eventName, preventDefaults, false);
-            document.body.addEventListener(eventName, preventDefaults, false);
-        });
-
-        dropZone.addEventListener('click', (e) => {
-            if (e.target !== fileInput) fileInput.click();
-        });
-
-        dropZone.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                fileInput.click();
-            }
-        });
-
-        dropZone.addEventListener('dragover', () => { dropZone.classList.add('drag-over'); });
-        dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('drag-over'); });
-        dropZone.addEventListener('drop', (e) => {
-            dropZone.classList.remove('drag-over');
-            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                handleFileChosen(e.dataTransfer.files[0]);
-            }
-        });
-
-        fileInput.addEventListener('change', () => {
-            if (fileInput.files && fileInput.files.length > 0) {
-                handleFileChosen(fileInput.files[0]);
-            }
-        });
-
-        function handleFileChosen(file) {
-            selectedFile = file;
-            const card = document.getElementById('file-manifest-card');
-            card.classList.remove('hidden');
-            document.getElementById('manifest-name').textContent = file.name;
-            const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
-            document.getElementById('manifest-meta').textContent = `${sizeMb} MB - Ready for analysis`;
-
-            const iconEl = document.getElementById('manifest-icon');
-            if (file.type.startsWith('video/')) {
-                iconEl.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="2" y="5" width="15" height="14"></rect><polygon points="17 9 22 6 22 18 17 15"></polygon></svg>';
-            } else if (file.type.startsWith('audio/')) {
-                iconEl.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><line x1="6" y1="8" x2="6" y2="16"></line><line x1="10" y1="5" x2="10" y2="19"></line><line x1="14" y1="8" x2="14" y2="16"></line><line x1="18" y1="10" x2="18" y2="14"></line></svg>';
-            } else {
-                iconEl.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="3" width="18" height="18"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>';
-            }
-
-            document.getElementById('analyze-error-box').classList.add('hidden');
-        }
-
-        function clearSelectedFile() {
-            selectedFile = null;
-            fileInput.value = '';
-            document.getElementById('file-manifest-card').classList.add('hidden');
-            document.getElementById('upload-progress-box').classList.add('hidden');
-        }
-
-        analyzeBtn.addEventListener('click', async () => {
-            if (!selectedFile) {
-                showToast('Please select a file to analyze.', 'warning');
-                return;
-            }
-
-            const errorBox = document.getElementById('analyze-error-box');
-            errorBox.classList.add('hidden');
-
-            const progressBox = document.getElementById('upload-progress-box');
-            progressBox.classList.remove('hidden');
-            const progressBar = document.getElementById('upload-progress-bar');
-            const progressPct = document.getElementById('upload-progress-pct');
-
-            let pct = 15;
-            progressBar.style.width = pct + '%';
-            progressPct.textContent = pct + '%';
-            const progressTimer = setInterval(() => {
-                if (pct < 85) {
-                    pct += Math.floor(Math.random() * 15) + 5;
-                    const clamped = Math.min(pct, 88);
-                    progressBar.style.width = clamped + '%';
-                    progressPct.textContent = clamped + '%';
-                }
-            }, 250);
-
-            showLoading('Running forensic decoder pipelines...');
-
-            const formData = new FormData();
-            formData.append('file', selectedFile);
-
-            try {
-                const res = await fetch(API_BASE + '/api/analyze', { method: 'POST', body: formData });
-                clearInterval(progressTimer);
-                progressBar.style.width = '100%';
-                progressPct.textContent = '100%';
-
-                const data = await res.json();
-                if (res.ok) {
-                    lastResult = data;
-                    renderResults(data);
-                    setTimeout(() => {
-                        progressBox.classList.add('hidden');
-                        navigateTo('results');
-                    }, 300);
-                } else {
-                    progressBox.classList.add('hidden');
-                    errorBox.classList.remove('hidden');
-                    document.getElementById('analyze-error-msg').textContent = data.error || 'Analysis failed.';
-                    showToast('Error: ' + (data.error || 'Analysis failed'), 'error');
-                }
-            } catch (err) {
-                clearInterval(progressTimer);
-                progressBox.classList.add('hidden');
-                errorBox.classList.remove('hidden');
-                document.getElementById('analyze-error-msg').textContent = 'Server connection failed. Verify the backend daemon is running.';
-                showToast('Connection failed. Backend offline.', 'error');
-            } finally {
-                hideLoading();
-            }
-        });
-
-        // ═══════════════════════════════════════════════
-        // RENDER RESULTS
-        // ═══════════════════════════════════════════════
-        function renderResults(data) {
-            lastResult = data;
-
-            document.getElementById('results-empty-state').classList.add('hidden');
-            document.getElementById('results-content').classList.remove('hidden');
-
-            const filenameEl = document.getElementById('result-filename');
-            filenameEl.textContent = data.original_filename || 'evidence_sample';
-            filenameEl.classList.remove('hidden');
-
-            const prob = Number(data.deepfake_probability || 0);
-            const probPct = Math.round(prob * 100);
-            document.getElementById('result-prob-pct').textContent = probPct + '%';
-
-            const circumference = 414.69;
-            const offset = circumference * (1 - Math.max(0, Math.min(1, prob)));
-            const circleEl = document.getElementById('gauge-circle');
-            circleEl.style.strokeDashoffset = offset;
-
-            const v = (data.verdict || 'inconclusive').toLowerCase();
-            const badge = document.getElementById('result-verdict-badge');
-            const headline = document.getElementById('result-headline');
-            const subheadline = document.getElementById('result-subheadline');
-            const explanation = document.getElementById('result-verdict-explanation');
-
-            badge.className = 'verdict-tag ' + v;
-            badge.textContent = v.toUpperCase();
-
-            circleEl.classList.remove('gauge-deepfake', 'gauge-suspicious', 'gauge-authentic');
-            if (v === 'deepfake') {
-                circleEl.classList.add('gauge-deepfake');
-                headline.textContent = 'Likely deepfake';
-                subheadline.textContent = 'Forensic inference detected multi-modal manipulation across acoustic and spatial features.';
-                explanation.textContent = 'Exceeds critical threshold for automated classification. Manual verification suggested.';
-            } else if (v === 'authentic') {
-                circleEl.classList.add('gauge-authentic');
-                headline.textContent = 'Authentic media verified';
-                subheadline.textContent = 'No systemic synthetic artifacts or localized splicing signatures detected.';
-                explanation.textContent = 'Within standard camera and acoustic tolerance thresholds.';
-            } else {
-                circleEl.classList.add('gauge-suspicious');
-                headline.textContent = 'Suspicious patterns detected';
-                subheadline.textContent = 'Anomalous compression or frequency characteristics warrant secondary human review.';
-                explanation.textContent = 'Elevated anomaly score requiring manual verification.';
-            }
-
-            const confPct = Math.round((data.confidence || 0) * 100);
-            document.getElementById('result-confidence-val').textContent = confPct + '%';
-            document.getElementById('result-manip-type').textContent = data.manipulation_type || 'unknown';
-            document.getElementById('result-file-hash').textContent = data.file_hash || 'None';
-            document.getElementById('result-latency').textContent = (data.processing_time_ms || 0).toLocaleString() + ' ms';
-
-            const flagsContainer = document.getElementById('result-flags-container');
-            flagsContainer.innerHTML = '';
-            const flagsList = data.flags || [];
-            if (flagsList.length === 0) {
-                flagsContainer.innerHTML = '<p class="section-subtext">No manipulation flags raised during ingestion.</p>';
-            } else {
-                flagsList.forEach(f => {
-                    const row = document.createElement('div');
-                    row.className = 'flag-row';
-                    row.innerHTML = `
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                            <path d="M10.29 3.86L1.82 18h18.36z"></path>
-                            <line x1="12" y1="9" x2="12" y2="13"></line>
-                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                        </svg>
-                        <span>${escapeHtml(String(f).replace(/_/g, ' '))}</span>
-                    `;
-                    flagsContainer.appendChild(row);
-                });
-            }
-
-            const scoresContainer = document.getElementById('result-scores-container');
-            scoresContainer.innerHTML = '';
-            const scores = data.module_scores || {};
-            const scoreCount = Object.keys(scores).length;
-            document.getElementById('result-model-count').textContent = `${scoreCount} decoders`;
-
-            if (scoreCount === 0) {
-                scoresContainer.innerHTML = '<p class="section-subtext">No module scores recorded for this file.</p>';
-            } else {
-                Object.entries(scores).forEach(([modName, scoreVal]) => {
-                    const scorePct = Math.round(scoreVal * 100);
-                    const fillClass = scoreVal >= 0.70
-                        ? 'score-fill-high'
-                        : (scoreVal >= 0.35 ? 'score-fill-med' : 'score-fill-low');
-                    const label = toSentenceCase(modName);
-
-                    const item = document.createElement('div');
-                    item.className = 'score-row';
-                    item.innerHTML = `
-                        <div class="score-row-head">
-                            <span>${escapeHtml(label)}</span>
-                            <span class="mono tabular">${scorePct}%</span>
-                        </div>
-                        <div class="score-bar-track">
-                            <div class="score-bar-fill ${fillClass}" style="width: ${scorePct}%;"></div>
-                        </div>
-                    `;
-                    scoresContainer.appendChild(item);
-                });
-            }
-
-            // Sync Feedback form & clear empty notice
-            document.getElementById('fb-hash').value = data.file_hash || '';
-            document.getElementById('fb-original-verdict').value = (data.verdict || '').toUpperCase();
-            document.getElementById('fb-media-type').value = data.media_type || 'image';
-            document.getElementById('fb-manipulation-type').value = data.manipulation_type || 'unknown';
-            document.getElementById('feedback-empty-notice').classList.toggle('hidden', Boolean(data.file_hash));
-            clearFeedbackValidation();
-        }
-
-        function copyResultHash() {
-            const hash = document.getElementById('result-file-hash').textContent;
-            if (!hash || hash === 'None') {
-                showToast('No digest available to copy.', 'warning');
-                return;
-            }
-            navigator.clipboard.writeText(hash).then(() => {
-                showToast('SHA-256 hash copied to clipboard.');
-            });
-        }
-
-        // ═══════════════════════════════════════════════
-        // BATCH ANALYSIS
-        // ═══════════════════════════════════════════════
-        const batchDropzone = document.getElementById('batch-dropzone');
-        const batchFileInput = document.getElementById('batch-file-input');
-        const batchAnalyzeBtn = document.getElementById('batch-analyze-btn');
-
-        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-            batchDropzone.addEventListener(eventName, preventDefaults, false);
-        });
-
-        batchDropzone.addEventListener('click', (e) => {
-            if (e.target !== batchFileInput) batchFileInput.click();
-        });
-
-        batchDropzone.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                batchFileInput.click();
-            }
-        });
-
-        batchDropzone.addEventListener('dragover', () => { batchDropzone.classList.add('drag-over'); });
-        batchDropzone.addEventListener('dragleave', () => { batchDropzone.classList.remove('drag-over'); });
-        batchDropzone.addEventListener('drop', (e) => {
-            batchDropzone.classList.remove('drag-over');
-            if (e.dataTransfer.files) handleBatchFiles(Array.from(e.dataTransfer.files));
-        });
-
-        batchFileInput.addEventListener('change', () => {
-            if (batchFileInput.files) handleBatchFiles(Array.from(batchFileInput.files));
-        });
-
-        function handleBatchFiles(files) {
-            selectedBatchFiles = selectedBatchFiles.concat(files);
-            updateBatchUI();
-        }
-
-        function clearBatchQueue() {
-            selectedBatchFiles = [];
-            batchFileInput.value = '';
-            updateBatchUI();
-            document.getElementById('batch-results-panel').classList.add('hidden');
-        }
-
-        function updateBatchUI() {
-            const count = selectedBatchFiles.length;
-            document.getElementById('batch-queue-count').textContent = `${count} files queued`;
-            const totalBytes = selectedBatchFiles.reduce((acc, f) => acc + f.size, 0);
-            const totalMb = (totalBytes / (1024 * 1024)).toFixed(1);
-            document.getElementById('batch-queue-size').textContent = `${totalMb} MB total`;
-
-            const clearBtn = document.getElementById('batch-clear-btn');
-            if (clearBtn) clearBtn.disabled = count === 0;
-
-            const chipsContainer = document.getElementById('batch-chips-container');
-            chipsContainer.innerHTML = '';
-            selectedBatchFiles.slice(0, 8).forEach((f, idx) => {
-                const chip = document.createElement('div');
-                chip.className = 'batch-file-item';
-                chip.innerHTML = `
-                    <span class="mono batch-file-name">${escapeHtml(f.name)}</span>
-                    <button class="icon-btn" type="button" aria-label="Remove ${escapeHtml(f.name)}" onclick="removeBatchFile(${idx})">
-                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                            <line x1="18" y1="6" x2="6" y2="18"></line>
-                            <line x1="6" y1="6" x2="18" y2="18"></line>
-                        </svg>
-                    </button>
-                `;
-                chipsContainer.appendChild(chip);
-            });
-
-            if (count > 8) {
-                const more = document.createElement('div');
-                more.className = 'batch-file-item text-muted-mono';
-                more.textContent = `+${count - 8} more files queued`;
-                chipsContainer.appendChild(more);
-            }
-        }
-
-        function removeBatchFile(idx) {
-            selectedBatchFiles.splice(idx, 1);
-            updateBatchUI();
-        }
-
-        batchAnalyzeBtn.addEventListener('click', async () => {
-            if (selectedBatchFiles.length === 0) {
-                showToast('Please select files for the batch queue.', 'warning');
-                return;
-            }
-
-            showLoading(`Batch inference on ${selectedBatchFiles.length} files...`);
-            const formData = new FormData();
-            selectedBatchFiles.forEach(f => formData.append('files', f));
-
-            try {
-                const res = await fetch(API_BASE + '/api/analyze/batch', { method: 'POST', body: formData });
-                const data = await res.json();
-                if (res.ok) {
-                    renderBatchResults(data);
-                } else {
-                    showToast('Batch error: ' + (data.error || 'Failed'), 'error');
-                }
-            } catch (err) {
-                showToast('Connection failed.', 'error');
-            } finally {
-                hideLoading();
-            }
-        });
-
-        function renderBatchResults(data) {
-            const panel = document.getElementById('batch-results-panel');
-            panel.classList.remove('hidden');
-
-            const tbody = document.getElementById('batch-results-body');
-            tbody.innerHTML = '';
-
-            let deepfakeCount = 0;
-            let authenticCount = 0;
-            let suspiciousCount = 0;
-
-            (data.results || []).forEach((r, idx) => {
-                const v = (r.verdict || r.error || 'error').toLowerCase();
-                if (v === 'deepfake') deepfakeCount++;
-                else if (v === 'authentic') authenticCount++;
-                else suspiciousCount++;
-
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td>${idx + 1}</td>
-                    <td>${escapeHtml(r.original_filename || '-')}</td>
-                    <td>${escapeHtml((r.media_type || '-').toUpperCase())}</td>
-                    <td><span class="verdict-tag ${escapeHtml(v)}">${escapeHtml(v)}</span></td>
-                    <td class="num-col">${r.deepfake_probability !== undefined ? (r.deepfake_probability * 100).toFixed(1) + '%' : '-'}</td>
-                    <td class="num-col">${r.confidence !== undefined ? (r.confidence * 100).toFixed(1) + '%' : '-'}</td>
-                    <td class="num-col">${r.processing_time_ms !== undefined ? Math.round(r.processing_time_ms) + ' ms' : '-'}</td>
-                `;
-                tbody.appendChild(tr);
-            });
-
-            document.getElementById('batch-summary-badge').textContent = `${data.total} analyzed in ${data.total_time_ms || 0} ms`;
-            document.getElementById('batch-summary-metrics').innerHTML = `
-                <span>Total: <strong>${data.total}</strong></span>
-                <span>Deepfakes: <strong>${deepfakeCount}</strong></span>
-                <span>Suspicious: <strong>${suspiciousCount}</strong></span>
-                <span>Authentic: <strong>${authenticCount}</strong></span>
-            `;
-            showToast('Batch analysis completed successfully.');
-        }
-
-        // ═══════════════════════════════════════════════
-        // FEEDBACK FORM
-        // ═══════════════════════════════════════════════
-        function selectVerdict(v) {
-            selectedVerdict = v;
-            const authBtn = document.getElementById('toggle-authentic');
-            const fakeBtn = document.getElementById('toggle-deepfake');
-
-            authBtn.classList.toggle('active', v === 'authentic');
-            authBtn.setAttribute('aria-pressed', String(v === 'authentic'));
-            fakeBtn.classList.toggle('active', v === 'deepfake');
-            fakeBtn.setAttribute('aria-pressed', String(v === 'deepfake'));
-
-            document.getElementById('verdict-toggle-group').removeAttribute('aria-invalid');
-            if (document.getElementById('fb-hash').value) {
-                document.getElementById('feedback-error-box').classList.add('hidden');
-            }
-        }
-
-        function showFeedbackError(msg, invalidId) {
-            const errBox = document.getElementById('feedback-error-box');
-            const errMsg = document.getElementById('feedback-error-msg');
-            errMsg.textContent = msg;
-            errBox.classList.remove('hidden');
-            if (invalidId) {
-                const el = document.getElementById(invalidId);
-                if (el) el.setAttribute('aria-invalid', 'true');
-            }
-        }
-
-        document.getElementById('feedback-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            clearFeedbackValidation();
-
-            const hash = document.getElementById('fb-hash').value.trim();
-            if (!hash) {
-                showFeedbackError('Analyze a file first so a SHA-256 hash and original verdict are populated.', 'fb-hash');
-                return;
-            }
-            if (!selectedVerdict) {
-                showFeedbackError('Select a ground truth verdict before submitting feedback.', 'verdict-toggle-group');
-                return;
-            }
-
-            const payload = {
-                file_hash: hash,
-                media_type: document.getElementById('fb-media-type').value,
-                original_verdict: document.getElementById('fb-original-verdict').value.toLowerCase(),
-                corrected_verdict: selectedVerdict,
-                module_scores: lastResult ? lastResult.module_scores : {},
-                flags: lastResult ? lastResult.flags : [],
-                manipulation_type: document.getElementById('fb-manipulation-type').value
-            };
-
-            showLoading('Submitting calibration record...');
-            try {
-                const res = await fetch(API_BASE + '/api/feedback', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const data = await res.json();
-                if (res.ok) {
-                    showToast('Calibration record registered successfully.');
-                    navigateTo('learning');
-                } else {
-                    showFeedbackError(data.error || 'Submission failed.');
-                    showToast('Error: ' + (data.error || 'Submission failed'), 'error');
-                }
-            } catch (err) {
-                showFeedbackError('Connection failed. Verify the backend daemon is running.');
-                showToast('Connection failed.', 'error');
-            } finally {
-                hideLoading();
-            }
-        });
-
-        // ═══════════════════════════════════════════════
-        // ADAPTIVE LEARNING
-        // ═══════════════════════════════════════════════
-        async function fetchLearningStatus() {
-            try {
-                const res = await fetch(API_BASE + '/api/learning/status');
-                const data = await res.json();
-                document.getElementById('lr-feedback').textContent = data.feedback?.total_records ?? '0';
-                document.getElementById('lr-patterns').textContent = data.pattern_memory?.stored_patterns ?? '0';
-
-                const ready = Boolean(data.classifier?.is_ready);
-                document.getElementById('lr-ready').textContent = ready ? 'Yes' : 'No';
-                document.getElementById('lr-ready-dot').classList.toggle('ready', ready);
-                document.getElementById('lr-accuracy').textContent = ready ? `(${(data.classifier.accuracy * 100).toFixed(1)}%)` : '';
-                document.getElementById('lr-adjusted').textContent = data.adaptive_thresholds?.modules_adjusted ?? '0';
-
-                const tbody = document.getElementById('threshold-table-body');
-                tbody.innerHTML = '';
-                const details = data.adaptive_thresholds?.details || {};
-                const entries = Object.entries(details);
-                if (entries.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" class="text-muted-mono">No adaptive threshold adjustments recorded yet.</td></tr>';
-                    return;
-                }
-                entries.forEach(([mod, info]) => {
-                    const tr = document.createElement('tr');
-                    const adj = info.adjustment !== undefined ? ((info.adjustment >= 0 ? '+' : '') + info.adjustment.toFixed(4)) : '-';
-                    tr.innerHTML = `
-                        <td>${escapeHtml(mod)}</td>
-                        <td class="num-col">${info.authentic_samples || 0}</td>
-                        <td class="num-col">${info.deepfake_samples || 0}</td>
-                        <td class="num-col">${escapeHtml(adj)}</td>
-                    `;
-                    tbody.appendChild(tr);
-                });
-            } catch (err) {
-                console.warn('Could not fetch learning status:', err);
-            }
-        }
-
-        document.getElementById('retrain-btn').addEventListener('click', async () => {
-            showLoading('Retraining Bayesian classifier...');
-            try {
-                const res = await fetch(API_BASE + '/api/learning/retrain', { method: 'POST' });
-                const data = await res.json();
-                if (res.ok) {
-                    showToast('Retraining complete. Accuracy: ' + ((data.accuracy || 0) * 100).toFixed(1) + '%');
-                    fetchLearningStatus();
-                } else {
-                    showToast('Retrain error: ' + (data.error || 'Failed'), 'error');
-                }
-            } catch (err) {
-                showToast('Connection failed.', 'error');
-            } finally {
-                hideLoading();
-            }
-        });
-
-        // ═══════════════════════════════════════════════
-        // HYPERPARAMETER TUNING
-        // ═══════════════════════════════════════════════
-        let currentConfig = null;
-        const TUNING_SECTIONS = {
-            scoring:  { title: 'Scoring and thresholds' },
-            facial:   { title: 'Facial analysis' },
-            temporal: { title: 'Temporal and video analysis' },
-            audio:    { title: 'Audio analysis' },
-            gan:      { title: 'GAN and AI artifact detection' },
-            metadata: { title: 'Metadata and provenance' },
-        };
-
-        async function fetchConfig() {
-            try {
-                const res = await fetch(API_BASE + '/api/config');
-                const data = await res.json();
-                currentConfig = data.config;
-                renderAllTuningPanels(data.config);
-            } catch (err) {
-                showToast('Failed to load configuration.', 'error');
-            }
-        }
-
-        function renderAllTuningPanels(config) {
-            const container = document.getElementById('tuning-panels-container');
-            container.innerHTML = '';
-
-            Object.entries(TUNING_SECTIONS).forEach(([groupKey, meta]) => {
-                const groupData = config[groupKey];
-                if (!groupData) return;
-
-                const itemsToRender = [];
-                Object.entries(groupData).forEach(([k, v]) => {
-                    if (Array.isArray(v)) return;
-                    if (typeof v === 'object' && v !== null) {
-                        Object.entries(v).forEach(([subK, subV]) => {
-                            itemsToRender.push({ subkey: k, key: subK, val: subV });
-                        });
-                    } else {
-                        itemsToRender.push({ key: k, val: v });
-                    }
-                });
-
-                const section = document.createElement('div');
-                section.className = 'tuning-section';
-                if (groupKey === 'scoring') section.classList.add('open');
-
-                section.innerHTML = `
-                    <button class="tuning-section-header" type="button" aria-expanded="${groupKey === 'scoring' ? 'true' : 'false'}">
-                        <span class="tuning-section-title">
-                            <h3>${escapeHtml(meta.title)}</h3>
-                            <span class="param-count-text">${itemsToRender.length} parameters</span>
-                        </span>
-                        <svg class="icon tuning-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
-                            <polyline points="6 9 12 15 18 9"></polyline>
-                        </svg>
-                    </button>
-                    <div class="tuning-section-body">
-                        <div class="tuning-grid" id="tuning-grid-${escapeHtml(groupKey)}"></div>
-                    </div>
-                `;
-
-                const headerBtn = section.querySelector('.tuning-section-header');
-                headerBtn.addEventListener('click', () => {
-                    const isOpen = section.classList.toggle('open');
-                    headerBtn.setAttribute('aria-expanded', String(isOpen));
-                });
-
-                container.appendChild(section);
-
-                const grid = section.querySelector('.tuning-grid');
-                itemsToRender.forEach(item => {
-                    grid.appendChild(createParamCard(groupKey, item.key, item.val, item.subkey));
-                });
-            });
-        }
-
-        function createParamCard(group, key, val, subkey = null) {
-            const card = document.createElement('div');
-            card.className = 'param-card';
-            let label = toSentenceCase(key);
-            if (subkey) {
-                label = `${toSentenceCase(subkey)} / ${String(key).replace(/_/g, ' ').toLowerCase()}`;
-            }
-            const subkeyAttr = subkey ? `data-subkey="${escapeHtml(subkey)}"` : '';
-            const safeGroup = escapeHtml(group);
-            const safeKey = escapeHtml(key);
-
-            if (typeof val === 'boolean') {
-                card.innerHTML = `
-                    <div class="param-card-header">
-                        <span class="param-name">${escapeHtml(label)}</span>
-                    </div>
-                    <div class="param-toggle">
-                        <label class="toggle-switch">
-                            <input type="checkbox" class="tuning-input" data-group="${safeGroup}" ${subkeyAttr} data-key="${safeKey}" ${val ? 'checked' : ''}>
-                            <span class="toggle-track"></span>
-                        </label>
-                        <span class="toggle-label text-muted-mono">${val ? 'Enabled' : 'Disabled'}</span>
-                    </div>
-                `;
-                const cb = card.querySelector('input[type="checkbox"]');
-                cb.addEventListener('change', () => {
-                    card.querySelector('.toggle-label').textContent = cb.checked ? 'Enabled' : 'Disabled';
-                });
-            } else if (typeof val === 'number' && val >= 0 && val <= 1.0 && !Number.isInteger(val)) {
-                card.innerHTML = `
-                    <div class="param-card-header">
-                        <span class="param-name">${escapeHtml(label)}</span>
-                        <span class="param-value-display">${val.toFixed(2)}</span>
-                    </div>
-                    <input type="range" class="tuning-input" data-group="${safeGroup}" ${subkeyAttr} data-key="${safeKey}" min="0" max="1" step="0.01" value="${val}">
-                    <div class="param-range-bounds"><span>0.00</span><span>1.00</span></div>
-                `;
-                const slider = card.querySelector('input[type="range"]');
-                const display = card.querySelector('.param-value-display');
-                slider.addEventListener('input', () => {
-                    display.textContent = parseFloat(slider.value).toFixed(2);
-                });
-            } else if (typeof val === 'number') {
-                card.innerHTML = `
-                    <div class="param-card-header">
-                        <span class="param-name">${escapeHtml(label)}</span>
-                        <span class="param-value-display">${escapeHtml(val)}</span>
-                    </div>
-                    <input type="number" class="tuning-input" data-group="${safeGroup}" ${subkeyAttr} data-key="${safeKey}" value="${escapeHtml(val)}" step="any">
-                `;
-                const numInput = card.querySelector('input[type="number"]');
-                const display = card.querySelector('.param-value-display');
-                numInput.addEventListener('input', () => {
-                    display.textContent = numInput.value;
-                });
-            } else {
-                card.innerHTML = `
-                    <div class="param-card-header">
-                        <span class="param-name">${escapeHtml(label)}</span>
-                    </div>
-                    <input type="text" class="tuning-input" data-group="${safeGroup}" ${subkeyAttr} data-key="${safeKey}" value="${escapeHtml(val)}">
-                `;
-            }
-            return card;
-        }
-
-        async function saveConfig() {
-            const inputs = document.querySelectorAll('.tuning-input');
-            const newConfig = {};
-
-            inputs.forEach(input => {
-                const group = input.dataset.group;
-                const subkey = input.dataset.subkey;
-                const key = input.dataset.key;
-                if (!newConfig[group]) newConfig[group] = {};
-
-                let val;
-                if (input.type === 'checkbox') {
-                    val = input.checked;
-                } else if (input.type === 'range' || input.type === 'number') {
-                    val = parseFloat(input.value);
-                } else {
-                    val = input.value;
-                    if (!isNaN(parseFloat(val)) && isFinite(val)) val = parseFloat(val);
-                }
-
-                if (subkey) {
-                    if (!newConfig[group][subkey]) newConfig[group][subkey] = {};
-                    newConfig[group][subkey][key] = val;
-                } else {
-                    newConfig[group][key] = val;
-                }
-            });
-
-            showLoading('Saving configuration...');
-            try {
-                const res = await fetch(API_BASE + '/api/config', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(newConfig)
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    currentConfig = data.config;
-                    showToast('Engine configuration updated successfully.');
-                } else {
-                    const data = await res.json();
-                    showToast('Error: ' + data.error, 'error');
-                }
-            } catch (err) {
-                showToast('Failed to save configuration.', 'error');
-            } finally {
-                hideLoading();
-            }
-        }
-
-        async function resetConfig() {
-            showLoading('Restoring default configuration...');
-            try {
-                const res = await fetch(API_BASE + '/api/config', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ _reset: true })
-                });
-                if (res.ok) {
-                    showToast('Configuration reset to factory defaults.');
-                    fetchConfig();
-                } else {
-                    showToast('Reset failed.', 'error');
-                }
-            } catch (err) {
-                showToast('Failed to reset configuration.', 'error');
-            } finally {
-                hideLoading();
-            }
-        }
-
-        // ═══════════════════════════════════════════════
-        // SYSTEM HEALTH
-        // ═══════════════════════════════════════════════
-        async function fetchHealth() {
-            const statusEl = document.getElementById('system-health-status');
-            const squareEl = document.getElementById('system-health-square');
-            const badgeEl = document.getElementById('system-health-badge');
-            const versionEl = document.getElementById('engine-version');
-            const fbCountEl = document.getElementById('system-feedback-count');
-
-            try {
-                const res = await fetch(API_BASE + '/api/health');
-                if (!res.ok) throw new Error('Health request failed');
-                const data = await res.json();
-                const engineName = data.engine || 'deepfake_detection_v2_adaptive';
-                const statusText = (data.status || 'ok').toUpperCase();
-                if (statusEl) statusEl.textContent = 'Engine online';
-                if (squareEl) squareEl.classList.add('ready');
-                if (badgeEl) {
-                    badgeEl.className = 'verdict-tag authentic';
-                    badgeEl.textContent = 'STATUS: ' + statusText;
-                }
-                if (versionEl) versionEl.textContent = engineName;
-                if (fbCountEl) {
-                    const total = data.learning?.feedback?.total_records ?? 0;
-                    fbCountEl.textContent = `${total} verified records`;
-                }
-            } catch (err) {
-                if (statusEl) statusEl.textContent = 'Engine offline';
-                if (squareEl) squareEl.classList.remove('ready');
-                if (badgeEl) {
-                    badgeEl.className = 'verdict-tag error';
-                    badgeEl.textContent = 'STATUS: OFFLINE';
-                }
-                if (versionEl) versionEl.textContent = 'Unavailable';
-                if (fbCountEl) fbCountEl.textContent = 'Unavailable';
-                console.warn('Could not fetch health:', err);
-            }
-        }
-
-        // ═══════════════════════════════════════════════
-        // HELPERS
-        // ═══════════════════════════════════════════════
-        function showLoading(msg = 'Running forensic analysis...') {
-            document.getElementById('loading-text').textContent = msg;
-            document.getElementById('loading-overlay').classList.add('active');
-        }
-
-        function hideLoading() {
-            document.getElementById('loading-overlay').classList.remove('active');
-        }
-
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            toast.className = 'toast';
-            toast.setAttribute('data-type', type);
-
-            const prefix = document.createElement('span');
-            prefix.textContent = type === 'error' ? '[ERR]' : (type === 'warning' ? '[WARN]' : '[OK]');
-
-            const text = document.createElement('span');
-            text.textContent = message;
-
-            toast.appendChild(prefix);
-            toast.appendChild(text);
-            container.appendChild(toast);
-
-            setTimeout(() => {
-                toast.remove();
-            }, 3200);
-        }
-
-        (function initApp() {
-            const initialHash = window.location.hash.replace(/^#/, '');
-            if (VALID_PAGES.has(initialHash) && initialHash !== 'upload') {
-                navigateTo(initialHash, false);
-            }
-            fetchHealth();
-        })();
-    </script>
+    <script type="module" src="/static/dist/app.js"></script>
 </body>
 </html>

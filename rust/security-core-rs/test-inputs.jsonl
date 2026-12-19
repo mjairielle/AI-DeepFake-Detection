@@ -1,0 +1,19 @@
+{"fn": "check_filename_and_extension", "args": ["test.jpg"]}
+{"fn": "check_header_safety", "args": [{"$bytes": [255, 216, 255, 219, 0, 67, 0, 100, 117, 109, 109, 121]}, "test.jpg"]}
+{"fn": "validate_feedback_payload", "args": [{"corrected_verdict": "deepfake", "file_hash": "mock_hash", "flags": ["test_flag"], "manipulation_type": "unknown", "media_type": "image", "module_scores": {"facial_analysis": 0.6}, "original_verdict": "suspicious"}]}
+{"fn": "validate_feedback_payload", "args": [{"corrected_verdict": "deepfake", "file_hash": "mock_hash", "flags": ["<script>alert('xss')</script>"], "manipulation_type": "unknown", "media_type": "image", "module_scores": {"facial_analysis": 0.6}, "original_verdict": "suspicious"}]}
+{"fn": "check_filename_and_extension", "args": ["fake.mp4"]}
+{"fn": "check_header_safety", "args": [{"$bytes": [0, 0, 0, 78, 79, 84, 95, 77, 80, 52, 0, 0, 0, 78, 79, 84, 95, 77, 80, 52, 0, 0, 0, 78, 79, 84, 95, 77, 80, 52, 0, 0]}, "fake.mp4"]}
+{"fn": "check_filename_and_extension", "args": ["disguised.webp"]}
+{"fn": "check_header_safety", "args": [{"$bytes": [82, 73, 70, 70, 100, 1, 0, 0, 87, 65, 86, 69, 102, 109, 116, 32, 16, 0, 0, 0, 1, 0, 1, 0, 128, 62, 0, 0, 0, 125, 0, 0]}, "disguised.webp"]}
+{"fn": "check_filename_and_extension", "args": ["tiny.webm"]}
+{"fn": "check_header_safety", "args": [{"$bytes": [26, 69, 223, 163, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "tiny.webm"]}
+{"fn": "check_filename_and_extension", "args": ["photo.com.jpg"]}
+{"fn": "check_header_safety", "args": [{"$bytes": [255, 216, 255, 224, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 255, 219, 0, 67, 0, 8, 6, 6, 7, 6, 5, 8]}, "photo.com.jpg"]}
+{"fn": "check_filename_and_extension", "args": ["missing.jpg"]}
+{"fn": "check_filename_and_extension", "args": ["video.mp4"]}
+{"fn": "check_header_safety", "args": [{"$bytes": [0, 0, 0, 24, 102, 116, 121, 112, 109, 112, 52, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}, "video.mp4"]}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "", "original_verdict": "authentic", "corrected_verdict": "deepfake", "module_scores": {"facial_analysis": 0.5}}]}
+{"fn": "validate_feedback_payload", "args": [{"file_hash": "abc123", "original_verdict": "authentic", "corrected_verdict": "deepfake", "module_scores": {}}]}
+{"fn": "check_filename_and_extension", "args": ["ok.jpg"]}
+{"fn": "check_header_safety", "args": [{"$bytes": [255, 216, 255, 224, 0, 16, 74, 70, 73, 70, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 255, 219, 0, 67, 0, 8, 6, 6, 7, 6, 5, 8]}, "ok.jpg"]}

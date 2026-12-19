@@ -1,0 +1,44 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "/home/jai/Documents/GitHub/AI-DeepFake-Detection",
+  "unit": "pattern_math.py",
+  "language": "python",
+  "kind": "pyo3",
+  "crate_name": "pattern-math-rs",
+  "exports": [
+    {
+      "name": "find_best_pattern",
+      "file": "pattern_math.py",
+      "line": 7,
+      "params": [
+        {
+          "name": "module_scores",
+          "ts_type": "Record<string, number>",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "patterns",
+          "ts_type": "Dict[]",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "threshold",
+          "ts_type": "number",
+          "optional": true,
+          "rest": false,
+          "default": "0.85"
+        }
+      ],
+      "returns": "Dict | undefined",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [],
+  "float_tolerance": 1e-6
+}

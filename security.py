@@ -11,10 +11,11 @@
 ==============================================================================
 """
 
-import hashlib, hmac, json, logging, os, re, struct, time, threading
+import hashlib, hmac, logging, os, time, threading
 from collections import defaultdict
-from functools import wraps
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Tuple
+
+import security_core
 
 logger = logging.getLogger("security")
 
@@ -49,59 +50,12 @@ HMAC_KEY = _get_hmac_key()
 #  1. FILE SANITIZER — Validates uploads before any processing
 # ---------------------------------------------------------------------------
 
-# Magic bytes for supported file types
-MAGIC_BYTES = {
-    # Images
-    ".jpg":  [b"\xff\xd8\xff"],
-    ".jpeg": [b"\xff\xd8\xff"],
-    ".png":  [b"\x89PNG\r\n\x1a\n"],
-    ".webp": [b"RIFF"],
-    ".bmp":  [b"BM"],
-    ".tiff": [b"II\x2a\x00", b"MM\x00\x2a"],
-    # Video
-    ".mp4":  [b"ftyp"],
-    ".avi":  [b"RIFF"],
-    ".mov":  [b"ftyp", b"moov", b"mdat", b"wide", b"free"],
-    ".mkv":  [b"\x1a\x45\xdf\xa3"],
-    ".webm": [b"\x1a\x45\xdf\xa3"],
-    # Audio
-    ".wav":  [b"RIFF"],
-    ".mp3":  [b"\xff\xfb", b"\xff\xf3", b"\xff\xf2", b"\xff\xfa", b"\xff\xe3", b"ID3"],
-    ".flac": [b"fLaC"],
-    ".ogg":  [b"OggS"],
-    ".aac":  [b"\xff\xf1", b"\xff\xf9"],
-    ".m4a":  [b"ftyp"],
-}
-
-# RIFF subtype markers at bytes 8..12
-RIFF_SUBTYPES = {
-    ".webp": b"WEBP",
-    ".avi":  b"AVI ",
-    ".wav":  b"WAVE",
-}
-
-# ISO BMFF extensions where box type sits at bytes 4..8
-ISO_BMFF_EXTS = {".mp4", ".mov", ".m4a"}
-
-# Intermediate filename tokens that are common TLDs rather than double-extension attacks
-INTERMEDIATE_SAFE_TOKENS = {".com"}
-
-# Dangerous patterns in filenames
-DANGEROUS_FILENAME_PATTERNS = [
-    r"\.\.",            # path traversal
-    r"[/\\]",          # directory separators
-    r"[\x00-\x1f]",   # control characters
-    r"[<>:\"|?*]",     # Windows reserved chars
-    r"^(CON|PRN|AUX|NUL|COM\d|LPT\d)(\.|$)",  # Windows reserved names
-]
-
-# Executable extensions that should NEVER be accepted
-BLOCKED_EXTENSIONS = {
-    ".exe", ".bat", ".cmd", ".com", ".msi", ".scr", ".pif",
-    ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".ps1",
-    ".py", ".sh", ".bash", ".php", ".asp", ".aspx", ".jsp",
-    ".dll", ".sys", ".cpl", ".inf", ".reg",
-}
+MAGIC_BYTES = security_core.MAGIC_BYTES
+RIFF_SUBTYPES = security_core.RIFF_SUBTYPES
+ISO_BMFF_EXTS = security_core.ISO_BMFF_EXTS
+INTERMEDIATE_SAFE_TOKENS = security_core.INTERMEDIATE_SAFE_TOKENS
+DANGEROUS_FILENAME_PATTERNS = security_core.DANGEROUS_FILENAME_PATTERNS
+BLOCKED_EXTENSIONS = security_core.BLOCKED_EXTENSIONS
 
 
 class FileSanitizer:
@@ -116,13 +70,10 @@ class FileSanitizer:
         Returns (is_safe, error_message).
         """
         steps = [
-            lambda: self._check_filename(original_filename),
-            lambda: self._check_extension(original_filename),
+            lambda: security_core.check_filename_and_extension(original_filename),
             lambda: self._check_exists(file_path),
             lambda: self._check_size(file_path),
             lambda: self._check_magic_bytes(file_path, original_filename),
-            lambda: self._check_not_executable(file_path),
-            lambda: self._check_no_embedded_scripts(file_path),
             lambda: self._check_zip_bomb(file_path),
         ]
         for check_fn in steps:
@@ -138,26 +89,10 @@ class FileSanitizer:
         return True, "ok"
 
     def _check_filename(self, filename: str) -> Tuple[bool, str]:
-        """Reject filenames with path traversal or dangerous characters."""
-        for pattern in DANGEROUS_FILENAME_PATTERNS:
-            if re.search(pattern, filename, re.IGNORECASE):
-                return False, f"Dangerous filename pattern: {pattern}"
-        if len(filename) > 255:
-            return False, "Filename too long (max 255 chars)"
-        return True, "ok"
+        return security_core.check_filename_and_extension(filename)
 
     def _check_extension(self, filename: str) -> Tuple[bool, str]:
-        """Block executable and dangerous file extensions."""
-        ext = os.path.splitext(filename)[1].lower()
-        if ext in BLOCKED_EXTENSIONS:
-            return False, f"Blocked file extension: {ext}"
-        # Double extension check (e.g., image.php.jpg) while permitting benign TLD tokens like .com
-        parts = filename.lower().split(".")
-        for part_ext in parts[1:-1]:
-            token = f".{part_ext}"
-            if token in BLOCKED_EXTENSIONS and token not in INTERMEDIATE_SAFE_TOKENS:
-                return False, f"Blocked extension in filename: {token}"
-        return True, "ok"
+        return security_core.check_filename_and_extension(filename)
 
     def _check_size(self, file_path: str) -> Tuple[bool, str]:
         """Enforce maximum file size."""
@@ -169,87 +104,16 @@ class FileSanitizer:
         return True, "ok"
 
     def _check_magic_bytes(self, file_path: str, filename: str) -> Tuple[bool, str]:
-        """Verify file magic bytes match declared extension."""
-        ext = os.path.splitext(filename)[1].lower()
-        expected = MAGIC_BYTES.get(ext)
-        if not expected:
-            return True, "ok"  # No magic bytes defined for this extension
-
+        """Verify file magic bytes match declared extension and reject PE/ELF executables."""
         with open(file_path, "rb") as f:
             header = f.read(32)
-
-        if ext in ISO_BMFF_EXTS:
-            # ISO Base Media File Format: 4-byte box size followed by 4-byte box type (e.g., 'ftyp')
-            if len(header) >= 8 and header[4:8] in expected:
-                return True, "ok"
-            return False, f"File content does not match {ext} format (possible disguised file)"
-
-        if ext in RIFF_SUBTYPES:
-            if len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == RIFF_SUBTYPES[ext]:
-                return True, "ok"
-            return False, f"File content does not match {ext} format (possible disguised file)"
-
-        for magic in expected:
-            if header[:len(magic)] == magic:
-                return True, "ok"
-        return False, f"File content does not match {ext} format (possible disguised file)"
+        return security_core.check_header_safety(header, filename)
 
     def _check_not_executable(self, file_path: str) -> Tuple[bool, str]:
-        """Detect PE executables regardless of extension."""
+        """Detect PE/ELF executables regardless of extension."""
         with open(file_path, "rb") as f:
             header = f.read(4)
-        # PE executable
-        if header[:2] == b"MZ":
-            return False, "File is a Windows executable (PE format)"
-        # ELF executable
-        if header[:4] == b"\x7fELF":
-            return False, "File is a Linux executable (ELF format)"
-        return True, "ok"
-
-    def _check_no_embedded_scripts(self, file_path: str) -> Tuple[bool, str]:
-        """Scan for embedded script/exploit patterns across file content in overlapping chunks."""
-        dangerous_patterns = [
-            b"<script",
-            b"javascript:",
-            b"<?php",
-            b"<%=",
-            b"eval(",
-            b"exec(",
-            b"os.system(",
-            b"subprocess",
-            b"__import__",
-            b"powershell",
-            b"cmd.exe",
-        ]
-        try:
-            chunk_size = 1024 * 1024  # 1 MB
-            max_scan_bytes = 20 * 1024 * 1024  # scan up to 20 MB across the file + tail
-            overlap = 64
-            scanned = 0
-            prev_tail = b""
-            with open(file_path, "rb") as f:
-                while scanned < max_scan_bytes:
-                    chunk = f.read(chunk_size)
-                    if not chunk:
-                        break
-                    buf = (prev_tail + chunk).lower()
-                    for pattern in dangerous_patterns:
-                        if pattern in buf:
-                            return False, f"Embedded script/exploit detected: {pattern.decode(errors='ignore')}"
-                    prev_tail = chunk[-overlap:]
-                    scanned += len(chunk)
-
-                # Always scan final 4 KB of very large files as well
-                file_size = os.path.getsize(file_path)
-                if file_size > scanned:
-                    f.seek(max(0, file_size - 4096))
-                    tail = f.read(4096).lower()
-                    for pattern in dangerous_patterns:
-                        if pattern in tail:
-                            return False, f"Embedded script/exploit detected: {pattern.decode(errors='ignore')}"
-        except Exception:
-            pass
-        return True, "ok"
+        return security_core.check_header_safety(header, "file.bin")
 
     def _check_zip_bomb(self, file_path: str) -> Tuple[bool, str]:
         """Detect potential zip bombs / decompression bombs."""
@@ -275,42 +139,9 @@ class FileSanitizer:
 #  2. INPUT VALIDATOR — Sanitizes JSON/string inputs
 # ---------------------------------------------------------------------------
 
-# Regex patterns that indicate injection attempts
-INJECTION_PATTERNS = [
-    r"<script[^>]*>",                      # XSS
-    r"javascript\s*:",                     # XSS via protocol
-    r"on\w+\s*=",                          # XSS event handlers
-    r"(\b(union|select|insert|update|delete|drop|alter)\b.*\b(from|into|table|set)\b)",  # SQL
-    r";\s*(ls|cat|rm|wget|curl|nc|bash)\b",  # Command injection
-    r"\$\(.*\)",                            # Shell substitution
-    r"`.*`",                               # Backtick execution
-    r"\{\{.*\}\}",                         # Template injection
-    r"%\{.*\}",                            # Log4j-style
-    r"__proto__",                          # Prototype pollution
-    r"constructor\s*\[",                   # Prototype pollution
-]
-
-# Maximum lengths for various input fields
-FIELD_MAX_LENGTHS = {
-    "file_hash": 128,
-    "media_type": 20,
-    "original_verdict": 20,
-    "corrected_verdict": 20,
-    "manipulation_type": 50,
-    "record_id": 64,
-}
-
-# Allowed values for enum-like fields
-ALLOWED_VALUES = {
-    "media_type": {"image", "video", "audio", "unknown"},
-    "corrected_verdict": {"authentic", "deepfake"},
-    "original_verdict": {"authentic", "suspicious", "deepfake", "inconclusive", "error"},
-    "manipulation_type": {
-        "face_swap", "face_reenactment", "lip_sync", "full_synthesis",
-        "voice_clone", "text_to_speech", "background_manipulation",
-        "attribute_editing", "unknown",
-    },
-}
+INJECTION_PATTERNS = security_core.INJECTION_PATTERNS
+FIELD_MAX_LENGTHS = security_core.FIELD_MAX_LENGTHS
+ALLOWED_VALUES = security_core.ALLOWED_VALUES
 
 
 class InputValidator:
@@ -319,139 +150,19 @@ class InputValidator:
     @staticmethod
     def sanitize_string(value: str, field_name: str = "",
                         max_length: int = 500) -> Tuple[bool, str, str]:
-        """
-        Sanitize a string input.
-        Returns (is_safe, sanitized_value, error_message).
-        """
-        if not isinstance(value, str):
-            return False, "", f"Field '{field_name}' must be a string"
-
-        # Length check
-        max_len = FIELD_MAX_LENGTHS.get(field_name, max_length)
-        if len(value) > max_len:
-            return False, "", f"Field '{field_name}' exceeds max length {max_len}"
-
-        # Check for null bytes
-        if "\x00" in value:
-            return False, "", f"Null bytes in field '{field_name}'"
-
-        # Check for injection patterns
-        for pattern in INJECTION_PATTERNS:
-            if re.search(pattern, value, re.IGNORECASE):
-                return False, "", f"Potential injection in '{field_name}'"
-
-        # Enum validation
-        if field_name in ALLOWED_VALUES:
-            if value not in ALLOWED_VALUES[field_name]:
-                allowed = ", ".join(sorted(ALLOWED_VALUES[field_name]))
-                return False, "", f"Invalid value for '{field_name}'. Allowed: {allowed}"
-
-        # Strip dangerous characters but keep the value usable
-        sanitized = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", value)
-        return True, sanitized, "ok"
+        return security_core._sanitize_string(value, field_name, max_length)
 
     @staticmethod
     def validate_module_scores(scores: dict) -> Tuple[bool, dict, str]:
-        """Validate module_scores dict: keys must be safe strings, values must be floats 0-1."""
-        if not isinstance(scores, dict):
-            return False, {}, "module_scores must be a dict"
-        if len(scores) > 20:
-            return False, {}, "Too many module score entries (max 20)"
-
-        sanitized = {}
-        for key, value in scores.items():
-            # Key validation
-            if not isinstance(key, str) or len(key) > 50:
-                return False, {}, f"Invalid module score key: {repr(key)}"
-            if not re.match(r"^[a-zA-Z_][a-zA-Z0-9_]*$", key):
-                return False, {}, f"Module key contains invalid characters: {key}"
-
-            # Value validation (reject booleans which are subclasses of int)
-            if isinstance(value, bool):
-                return False, {}, f"Module score '{key}' must be a number, not boolean"
-            try:
-                fval = float(value)
-            except (TypeError, ValueError):
-                return False, {}, f"Module score '{key}' must be a number"
-            if not (0.0 <= fval <= 1.0):
-                return False, {}, f"Module score '{key}' must be between 0.0 and 1.0"
-            sanitized[key] = round(fval, 6)
-
-        return True, sanitized, "ok"
+        return security_core._validate_module_scores(scores)
 
     @staticmethod
     def validate_flags(flags: list) -> Tuple[bool, list, str]:
-        """Validate flags list: must be short safe strings."""
-        if not isinstance(flags, list):
-            return False, [], "flags must be a list"
-        if len(flags) > 50:
-            return False, [], "Too many flags (max 50)"
-
-        sanitized = []
-        for flag in flags:
-            if not isinstance(flag, str):
-                return False, [], "Each flag must be a string"
-            if len(flag) > 100:
-                return False, [], f"Flag too long: {flag[:20]}..."
-            if not re.match(r"^[a-zA-Z0-9_:. -]+$", flag):
-                return False, [], f"Flag contains invalid characters: {flag[:20]}..."
-            sanitized.append(flag[:100])
-
-        return True, sanitized, "ok"
+        return security_core._validate_flags(flags)
 
     @staticmethod
     def validate_feedback_payload(data: dict) -> Tuple[bool, dict, str]:
-        """Full validation of a feedback submission payload."""
-        if not isinstance(data, dict):
-            return False, {}, "Request body must be a JSON object"
-
-        # Reject unknown top-level keys
-        allowed_keys = {
-            "file_hash", "media_type", "original_verdict",
-            "corrected_verdict", "module_scores", "flags",
-            "manipulation_type",
-        }
-        unknown = set(data.keys()) - allowed_keys
-        if unknown:
-            return False, {}, f"Unknown fields: {unknown}"
-
-        # Required fields
-        required = ["file_hash", "original_verdict", "corrected_verdict", "module_scores"]
-        missing = [k for k in required if k not in data]
-        if missing:
-            return False, {}, f"Missing required fields: {missing}"
-
-        sanitized = {}
-
-        # Validate string fields
-        for field in ["file_hash", "media_type", "original_verdict",
-                      "corrected_verdict", "manipulation_type"]:
-            if field in data:
-                ok, val, err = InputValidator.sanitize_string(data[field], field)
-                if not ok:
-                    return False, {}, err
-                if field == "file_hash" and not val.strip():
-                    return False, {}, "Field 'file_hash' cannot be empty"
-                sanitized[field] = val
-
-        # Validate module_scores
-        ok, scores, err = InputValidator.validate_module_scores(data["module_scores"])
-        if not ok:
-            return False, {}, err
-        if not scores:
-            return False, {}, "module_scores cannot be empty"
-        sanitized["module_scores"] = scores
-
-        # Validate flags
-        if "flags" in data:
-            ok, flags, err = InputValidator.validate_flags(data["flags"])
-            if not ok:
-                return False, {}, err
-            sanitized["flags"] = flags
-        else:
-            sanitized["flags"] = []
-
-        return True, sanitized, "ok"
+        return security_core.validate_feedback_payload(data)
 
 
 # ---------------------------------------------------------------------------
@@ -498,25 +209,27 @@ class RateLimiter:
                                    bucket["tokens"] + elapsed * refill_rate)
             bucket["last_refill"] = now
 
+            if len(self._buckets) > 1000:
+                stale = [k for k, v in self._buckets.items()
+                         if now - v["last_refill"] > 3600]
+                for k in stale:
+                    del self._buckets[k]
+
             if bucket["tokens"] >= 1.0:
                 bucket["tokens"] -= 1.0
-                if len(self._buckets) > 1000:
-                    stale = [k for k, v in self._buckets.items()
-                             if now - v["last_refill"] > 3600]
-                    for k in stale:
-                        del self._buckets[k]
                 return True, "ok"
 
         return False, f"Rate limit exceeded for {category}. Try again shortly."
 
-    def cleanup_old_buckets(self, max_age: float = 3600):
-        """Remove stale IP buckets (call periodically)."""
-        now = time.time()
+    def debit(self, ip: str, category: str, cost: float):
+        """Deduct additional tokens (e.g., for multi-file batches)."""
+        if cost <= 0:
+            return
+        max_tokens, _ = self.limits.get(category, (30, 5.0))
+        bucket_key = f"{ip}:{category}"
         with self._lock:
-            stale = [k for k, v in self._buckets.items()
-                     if now - v["last_refill"] > max_age]
-            for k in stale:
-                del self._buckets[k]
+            bucket = self._buckets[bucket_key]
+            bucket["tokens"] = max(-float(max_tokens), bucket["tokens"] - cost)
 
 
 # ---------------------------------------------------------------------------
@@ -601,16 +314,23 @@ class FeedbackGuard:
         now = time.time()
         one_hour_ago = now - 3600
         with self._lock:
-            # Clean old entries
-            self._ip_feedback_log[ip] = [
-                t for t in self._ip_feedback_log[ip] if t > one_hour_ago
-            ]
-            if len(self._ip_feedback_log[ip]) >= self.MAX_FEEDBACK_PER_IP_PER_HOUR:
+            # Clean old entries for this IP
+            recent = [t for t in self._ip_feedback_log[ip] if t > one_hour_ago]
+            if len(self._ip_feedback_log) > 1000:
+                stale_ips = [
+                    k for k, times in self._ip_feedback_log.items()
+                    if k != ip and all(t <= one_hour_ago for t in times)
+                ]
+                for k in stale_ips:
+                    del self._ip_feedback_log[k]
+            if len(recent) >= self.MAX_FEEDBACK_PER_IP_PER_HOUR:
+                self._ip_feedback_log[ip] = recent
                 return False, (
                     f"Feedback rate limit: max {self.MAX_FEEDBACK_PER_IP_PER_HOUR}/hour. "
                     "This prevents data poisoning attacks."
                 )
-            self._ip_feedback_log[ip].append(now)
+            recent.append(now)
+            self._ip_feedback_log[ip] = recent
         return True, "ok"
 
     def _check_score_anomaly(self, scores: Dict[str, float],
@@ -659,7 +379,7 @@ SECURITY_HEADERS = {
     "X-XSS-Protection": "1; mode=block",
     "Content-Security-Policy": (
         "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; "
+        "script-src 'self' 'unsafe-inline'; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com; "
         "img-src 'self' data:; "
@@ -686,5 +406,4 @@ def apply_security_headers(response):
 file_sanitizer = FileSanitizer()
 input_validator = InputValidator()
 rate_limiter = RateLimiter()
-data_integrity = DataIntegrity()
 feedback_guard = FeedbackGuard()

@@ -25,3 +25,8 @@ uploads/*
 .hmac_key
 *.log
 .env
+frontend/node_modules
+static/dist
+rust/*/target
+rust/*/python/*/*.so
+graphify-out
